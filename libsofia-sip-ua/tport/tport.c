@@ -3421,15 +3421,19 @@ ssize_t tport_recv_iovec(tport_t const *self,
 	      (void *)msg, self->tp_protoname, self->tp_host, self->tp_port,
 	      N, veclen));
 
+  if(veclen < 2) {
+    const size_t bufSize = msg_buf_size(msg) ? msg_buf_size(msg) - 1 : 0;
   /* Log we are only processing a part of all data available in the socket. */
-  if(maxsize && nb_bytes == maxsize) {
-    SU_DEBUG_3(("%s(%p) msg %p from (%s/%s:%s) exceeds maxsize, "
-          "process "MOD_ZU" new bytes for now\n",
-                __func__, (void *)self,
-          (void *)msg, self->tp_protoname, self->tp_host, self->tp_port,
-          (size_t)msg_buf_size(msg) - 1));
+    if(N > bufSize) {
+      SU_DEBUG_3(("%s(%p) msg %p from (%s/%s:%s) exceeds message available size, "
+            "process "MOD_ZU" new bytes for now\n",
+                  __func__, (void *)self,
+            (void *)msg, self->tp_protoname, self->tp_host, self->tp_port,
+            bufSize));
+    }
   }
 
+  /* Log chunked messages */
   for (i = 0; veclen > 1 && i < veclen; i++) {
     SU_DEBUG_7(("\tiovec[%lu] = %lu bytes\n", (LU)i, (LU)iovec[i].mv_len));
   }
