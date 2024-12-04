@@ -1632,6 +1632,11 @@ int agent_set_params(nta_agent_t *agent, tagi_t *tags)
   if (maxsize > UINT32_MAX) maxsize = UINT32_MAX;
   agent->sa_maxsize = maxsize;
 
+  const unsigned max_read_size = maxsize / 2;
+  for (tport = agent->sa_tports; tport; tport = tport_next(tport)) {
+    tport_set_max_read_size(tport, max_read_size);
+  }
+
   if (max_proceeding == 0) max_proceeding = USIZE_MAX;
   agent->sa_max_proceeding = max_proceeding;
 
@@ -2239,6 +2244,8 @@ int nta_agent_add_tport(nta_agent_t *self,
       goto error;
     }
   }
+
+  tport_set_max_read_size(self->sa_tports, self->sa_maxsize / 2);
 
   if (tport_tbind(self->sa_tports, tpn, tports, ta_tags(ta)) < 0) {
     error = su_errno();

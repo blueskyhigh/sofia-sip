@@ -538,6 +538,7 @@ tport_t *tport_tcreate(tp_stack_t *stack,
   tpp->tpp_sigcomp_lifetime = UINT_MAX;
   tpp->tpp_keepalive = 0;
   tpp->tpp_pingpong = 0;
+  tpp->tpp_max_read_size = 0;
   tpp->tpp_pong2ping = 0;
   tpp->tpp_stun_server = 1;
   tpp->tpp_tos = -1;                  /* set invalid, valid values are 0-255 */
@@ -1426,6 +1427,12 @@ int tport_set_params(tport_t *self,
   tport_set_secondary_timer(self);
 
   return n + m;
+}
+
+void tport_set_max_read_size(tport_t *self, unsigned value) {
+    if(!self || !self->tp_params)
+        return;
+    self->tp_params->tpp_max_read_size = value;
 }
 
 extern tport_vtable_t const tport_udp_vtable;
