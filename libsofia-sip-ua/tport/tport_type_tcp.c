@@ -244,6 +244,18 @@ int tport_recv_stream(tport_t *self)
   msg_iovec_t iovec[msg_n_fragments] = {{ 0 }};
 
   N = su_getmsgsize(self->tp_socket);
+  /* Limit the number of bytes to read at once from the socket */
+  /* See: tport_set_max_read_size */
+  if(self->tp_params) {
+    const unsigned max_read_size = self->tp_params->tpp_max_read_size;
+    if(max_read_size && N >=  max_read_size) {
+      SU_DEBUG_3(("%s(%p): size of message available in socket is %zd bytes"
+                  ", read %d bytes for the moment\n", __func__, (void *)self,
+                  N, max_read_size));
+      N = max_read_size;
+    }
+  }
+
   if (N == 0) {
     if (self->tp_msg)
       msg_recv_commit(self->tp_msg, 0, 1);

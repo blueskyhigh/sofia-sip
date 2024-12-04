@@ -104,6 +104,7 @@ typedef struct {
   unsigned tpp_timeout;		/**< Allowed idle time for message. */
   unsigned tpp_keepalive;	/**< Keepalive PING interval */
   unsigned tpp_pingpong;	/**< PONG-to-PING interval */
+  unsigned tpp_max_read_size; /**< Maximum number of bytes read at once when extracting data from the socket */
 
   unsigned tpp_sigcomp_lifetime;  /**< SigComp compartment lifetime  */
   unsigned tpp_thrpsize;	/**< Size of thread pool */

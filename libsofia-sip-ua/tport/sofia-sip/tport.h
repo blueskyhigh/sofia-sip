@@ -189,6 +189,22 @@ TPORT_DLL int tport_get_params(tport_t const *, tag_type_t tag, tag_value_t valu
 /** Set transport parameters. */
 TPORT_DLL int tport_set_params(tport_t *self, tag_type_t tag, tag_value_t value, ...);
 
+/** Set value of max_read_size parameter.
+ *
+ * Maximum number of bytes to extract at once from the socket.
+ *
+ * If 0, this parameter has no effect.
+ *
+ * If set, the function tport_recv_stream of tport_type_tcp will read at most
+ * max_read_size bytes from the socket in a single execution.
+ * This parameter is introduced in order to prevent a too large number of
+ * bytes to be read at the same time and that would finally cause en error
+ * (MSG_FLG_TOOLARGE and ENOBUFS) in msg_buf_alloc.
+ *
+ * @warning does not have any effect if self or self->tp_params pointers are empty
+ */
+TPORT_DLL void tport_set_max_read_size(tport_t *self, unsigned value);
+
 /** Update TLS certificate for a transport
  *
  * BC changes
