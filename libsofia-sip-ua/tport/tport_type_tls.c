@@ -678,7 +678,10 @@ int tport_tls_accept(tport_primary_t *pri, int events)
       SU_DEBUG_5(("%s(%p): new connection from " TPN_FORMAT "\n",
 		  __func__, (void *)self, TPN_ARGS(self->tp_name)));
 
-      /* Return succesfully */
+      /* Set timer so the connection gets destroyed in case of inactivity. */
+      tport_set_secondary_timer(self);
+
+      /* Return successfully */
       return 0;
     }
 
@@ -894,7 +897,7 @@ static int tport_tls_ping(tport_t *self, su_time_t now)
 
   if (tport_has_queued(self))
     return 0;
-  
+
   if (tls_events(tlstp->tlstp_context, SU_WAIT_OUT) == 0){
     n = tls_write(tlstp->tlstp_context, "\r\n\r\n", 4);
     if (n == -1) {
