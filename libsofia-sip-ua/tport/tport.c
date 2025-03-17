@@ -158,6 +158,8 @@ static void tplist_remove(tport_t **list, tport_t *tp)
   TP_REMOVE(tp);
 }
 
+static int tport_family_from_host(const char* host);
+static tport_t *tport_primary_by_host_port(tport_t const *self, tp_name_t const *tpn);
 static tport_t *tport_by_name_from_primary(tport_t const *self, tp_name_t const *tpn);
 
 enum {
@@ -1908,25 +1910,17 @@ int tport_update_certificate(tport_t      *self,
     return -1;
   }
 
-  tport_t *tport = tport_primary_by_name(self, tpn);
+  tport_t *tport = tport_primary_by_host_port(self, tpn);
   if (!tport) {
     SU_DEBUG_2(("%s: no transport found for %s:%s\n", __func__, tpn->tpn_host,
 		tpn->tpn_port));
     return -1;
   }
-  for (; tport; tport = tport_next(tport)) {
-    tport_primary_t *pri = (tport_primary_t *)tport;
-	if (!pri->pri_has_tls) {
-	  SU_DEBUG_2(
-		  ("%s(%p): cannot update tls certificate of a non TLS transport.\n",
-		   __func__, (void *)pri));
-	  return -1;
-	}
-	if (pri->pri_vtable->vtp_primary_update_tls(pri, tags, &reason)) {
-	  SU_DEBUG_2(("%s(%p): could not update tls certificate reason = %s, %s\n",
-				  __func__, (void *)pri, reason, su_strerror(errno)));
-	  return -1;
-	}
+  tport_primary_t *pri = (tport_primary_t *)tport;
+  if (pri->pri_vtable->vtp_primary_update_tls(pri, tags, &reason)) {
+    SU_DEBUG_2(("%s(%p): could not update tls certificate reason = %s, %s\n",
+			    __func__, (void *)pri, reason, su_strerror(errno)));
+    return -1;
   }
 
   return 0;
@@ -4639,16 +4633,7 @@ tport_t *tport_primary_by_name(tport_t const *tp, tp_name_t const *tpn)
   if (ident && strcmp(ident, tpn_any) == 0)
     ident = NULL;
 
-  if (tpn->tpn_host == NULL)
-    family = 0;
-#if SU_HAVE_IN6
-  else if (host_is_ip6_address(tpn->tpn_host))
-    family = AF_INET6;
-#endif
-  else if (host_is_ip4_address(tpn->tpn_host))
-    family = AF_INET;
-  else
-    family = 0;
+  family = tport_family_from_host(tpn->tpn_host);
 
   if (proto && strcmp(proto, tpn_any) == 0)
     proto = NULL;
@@ -4687,6 +4672,59 @@ tport_t *tport_primary_by_name(tport_t const *tp, tp_name_t const *tpn)
     return (tport_t *)self;
   else
     return (tport_t *)nocomp;
+}
+
+/**
+ * Get the primary matching a transport protocol, host and port.
+ *
+ * return NULL if no matching primary is found
+ */
+static tport_t *tport_primary_by_host_port(tport_t const *tp, tp_name_t const *tpn)
+{
+  char const *ident = tpn->tpn_ident;
+  char const *host = tpn->tpn_host;
+  char const *port = tpn->tpn_port;
+  char const *proto = tpn->tpn_proto;
+
+  int family = 0;
+
+  tport_primary_t const *pri = NULL;
+  tport_primary_t const *candidate = NULL;
+
+  candidate = tp ? tp->tp_master->mr_primaries : NULL;
+
+  if (ident && strcmp(ident, tpn_any) == 0)
+    ident = NULL;
+
+  family = tport_family_from_host(tpn->tpn_host);
+
+  if (proto && strcmp(proto, tpn_any) == 0)
+    proto = NULL;
+
+  if (!ident && !proto && !family)
+    // Anything goes
+    return (tport_t *)candidate;
+
+  for (; candidate; candidate = candidate->pri_next) {
+    tp = candidate->pri_primary;
+
+    if (ident && (tp->tp_ident == NULL || strcmp(ident, tp->tp_ident) != 0))
+      continue;
+    if (family) {
+      if (family == AF_INET && !tport_has_ip4(tp)) continue;
+#if SU_HAVE_IN6
+      if (family == AF_INET6 && !tport_has_ip6(tp)) continue;
+#endif
+    }
+    if (proto && !su_casematch(proto, tp->tp_protoname)) continue;
+    if (host && host_cmp(host, tp->tp_host)) continue;
+    if (port && strcmp(port, tp->tp_port)) continue;
+
+    pri = candidate;
+    break;
+  }
+
+  return (tport_t *)pri;
 }
 
 /* this version goes into all matching primaries for the requested transport name*/
@@ -5279,4 +5317,15 @@ size_t tport_ws_span(void *buffer, size_t len)
   }
 
   return i;
+}
+
+static int tport_family_from_host(const char* host)
+{
+  if (host == NULL) return 0;
+#if SU_HAVE_IN6
+  if (host_is_ip6_address(host)) return AF_INET6;
+#endif
+  if (host_is_ip4_address(host)) return AF_INET;
+
+  return 0;
 }
