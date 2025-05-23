@@ -9987,6 +9987,9 @@ static void outgoing_query_results(nta_outgoing_t *orq,
 				   char *results[],
 				   size_t rlen);
 
+static void outgoing_unbind_current_a_aaaa_query(nta_outgoing_t *orq,
+                                                 struct sipdns_query *sq);
+
 
 #define SIPDNS_503_ERROR 503, "DNS Error"
 
@@ -10221,6 +10224,13 @@ outgoing_try_another(nta_outgoing_t *orq)
     }
   }
 
+  if (sr->sr_current != NULL) {
+    SU_DEBUG_5(("nta(%p): cannot make a new DNS resolution as there is"
+                " already a query (%p) waiting for a response\n", (void *)orq,
+                (void*)sr->sr_current));
+    return -1;
+  }
+
   return outgoing_resolve_next(orq);
 }
 
@@ -10438,12 +10448,11 @@ int outgoing_query_naptr(nta_outgoing_t *orq, char const *domain)
     outgoing_answer_naptr(orq, NULL, answers);
     return 0;
   }
-  else {
-    sr->sr_query = sres_query(orq->orq_agent->sa_resolver,
-			      outgoing_answer_naptr, orq,
-			      sres_type_naptr, domain);
-    return outgoing_resolving(orq);
-  }
+
+  sr->sr_query = sres_query(orq->orq_agent->sa_resolver,
+			    outgoing_answer_naptr, orq,
+			    sres_type_naptr, domain);
+  return outgoing_resolving(orq);
 }
 
 /* Process NAPTR records */
@@ -10630,20 +10639,19 @@ int outgoing_query_srv(nta_outgoing_t *orq,
   answers = sres_cached_answers(orq->orq_agent->sa_resolver,
 				sres_type_srv, sq->sq_domain);
 
-  SU_DEBUG_5(("nta: for \"%s\" query \"%s\" %s%s\n",
-              orq->orq_tpn->tpn_host, sq->sq_domain, "SRV",
+  SU_DEBUG_5(("nta: for \"%s\" query (%p) \"%s\" %s%s\n",
+              orq->orq_tpn->tpn_host, (void *)sq, sq->sq_domain, "SRV",
               answers ? " (cached)" : ""));
 
   if (answers) {
     outgoing_answer_srv(orq, NULL, answers);
     return 0;
   }
-  else {
-    sr->sr_query = sres_query(orq->orq_agent->sa_resolver,
-			      outgoing_answer_srv, orq,
-			      sres_type_srv, sq->sq_domain);
-    return outgoing_resolving(orq);
-  }
+
+  sr->sr_query = sres_query(orq->orq_agent->sa_resolver,
+                            outgoing_answer_srv, orq,
+                            sres_type_srv, sq->sq_domain);
+  return outgoing_resolving(orq);
 }
 
 /* Process SRV records */
@@ -10725,10 +10733,10 @@ outgoing_answer_srv(sres_context_t *orq, sres_query_t *q,
     /* Append at *at */
     sq->sq_next = *at; *at = sq; at = &sq->sq_next; if (!*at) sr->sr_tail = at;
 
-    SU_DEBUG_5(("nta: %s IN SRV %u %u  %s %s (%s)\n",
-		sq0->sq_domain,
-		(unsigned)sq->sq_priority, (unsigned)sq->sq_weight,
-		sq->sq_port, sq->sq_domain, sq->sq_proto));
+    SU_DEBUG_5(("nta: query (%p) %s IN SRV %u %u  %s %s (%s)\n",
+                (void *)sq, sq0->sq_domain, (unsigned)sq->sq_priority,
+                (unsigned)sq->sq_weight, sq->sq_port, sq->sq_domain,
+                sq->sq_proto));
   }
 
   /* This is not needed anymore (?) */
@@ -10752,12 +10760,13 @@ int outgoing_query_aaaa(nta_outgoing_t *orq, struct sipdns_query *sq)
   answers = sres_cached_answers(orq->orq_agent->sa_resolver,
 				sres_type_aaaa, sq->sq_domain);
 
-  SU_DEBUG_5(("nta: for \"%s\" query \"%s\" %s%s\n",
-              orq->orq_tpn->tpn_host, sq->sq_domain, "AAAA",
+  SU_DEBUG_5(("nta: for \"%s\" query (%p) \"%s\" %s%s\n",
+              orq->orq_tpn->tpn_host, (void *)sq, sq->sq_domain, "AAAA",
               answers ? " (cached)" : ""));
 
   if (answers) {
     outgoing_answer_aaaa(orq, NULL, answers);
+    outgoing_unbind_current_a_aaaa_query(orq, sq);
     return 0;
   }
 
@@ -10807,10 +10816,11 @@ void outgoing_answer_aaaa(sres_context_t *orq, sres_query_t *q,
     su_inet_ntop(AF_INET6, &aaaa->aaaa_addr, addr, sizeof(addr));
 
     if (j == 0)
-      SU_DEBUG_5(("nta(%p): %s IN AAAA %s\n", (void *)orq,
-		  aaaa->aaaa_record->r_name, addr));
+      SU_DEBUG_5(("nta(%p): query (%p) %s IN AAAA %s\n", (void *)orq,
+                  (void *)sq, aaaa->aaaa_record->r_name, addr));
     else
-      SU_DEBUG_5(("nta(%p):  AAAA %s\n", (void *)orq, addr));
+      SU_DEBUG_5(("nta(%p): query (%p)  AAAA %s\n", (void *)orq, (void *)sq,
+                  addr));
 
     assert(j < found);
     results[j++] = su_strdup(home, addr);
@@ -10835,12 +10845,13 @@ int outgoing_query_a(nta_outgoing_t *orq, struct sipdns_query *sq)
   answers = sres_cached_answers(orq->orq_agent->sa_resolver,
 				sres_type_a, sq->sq_domain);
 
-  SU_DEBUG_5(("nta: for \"%s\" query \"%s\" %s%s\n",
-	      orq->orq_tpn->tpn_host, sq->sq_domain, "A",
-	      answers ? " (cached)" : ""));
+  SU_DEBUG_5(("nta: for \"%s\" query (%p) \"%s\" %s%s\n",
+              orq->orq_tpn->tpn_host, (void *)sq, sq->sq_domain, "A",
+              answers ? " (cached)" : ""));
 
   if (answers) {
     outgoing_answer_a(orq, NULL, answers);
+    outgoing_unbind_current_a_aaaa_query(orq, sq);
     return 0;
   }
 
@@ -10893,9 +10904,11 @@ void outgoing_answer_a(sres_context_t *orq, sres_query_t *q,
     su_inet_ntop(AF_INET, &a->a_addr, addr, sizeof(addr));
 
     if (j == 0)
-      SU_DEBUG_5(("nta: %s IN A %s\n", a->a_record->r_name, addr));
+      SU_DEBUG_5(("nta: query (%p) %s IN A %s\n", (void *)sq,
+                  a->a_record->r_name, addr));
     else
-      SU_DEBUG_5(("nta(%p):  A %s\n", (void *)orq, addr));
+      SU_DEBUG_5(("nta(%p): query (%p)  A %s\n", (void *)orq, (void *)sq,
+                  addr));
 
     assert(j < found);
     results[j++] = su_strdup(home, addr);
@@ -10919,8 +10932,9 @@ outgoing_query_results(nta_outgoing_t *orq,
       sq->sq_type != sr->sr_a_aaaa2) {
     sq->sq_type = sr->sr_a_aaaa2;
 
-    SU_DEBUG_7(("nta(%p): %s %s record still unresolved\n", (void *)orq,
-		sq->sq_domain, sq->sq_type == sres_type_a ? "A" : "AAAA"));
+    SU_DEBUG_7(("nta(%p): query (%p) %s %s record still unresolved\n",
+                (void *)orq, (void *)sq, sq->sq_domain,
+                sq->sq_type == sres_type_a ? "A" : "AAAA"));
 
     /*
      * Three possible policies:
@@ -10958,6 +10972,24 @@ outgoing_query_results(nta_outgoing_t *orq,
     outgoing_prepare_send(orq);
   } else {
     outgoing_resolve_next(orq);
+  }
+}
+
+/** Unbind currently running 'AAAA' or 'A' DNS query (detach response callback
+ * and context) */
+void outgoing_unbind_current_a_aaaa_query(nta_outgoing_t *orq,
+                                          struct sipdns_query *sq) {
+  struct sipdns_resolver *sr = orq->orq_resolver;
+  // If this pointer is not NULL, it means that at least two DNS queries are
+  // concurrently running. Sofia-sip DNS resolver is not designed for this
+  // case. So by unbinding the current query, we prevent from processing the
+  // upcoming response that would probably lead to a crash.
+  if (sr->sr_query != NULL) {
+    sres_query_bind(sr->sr_query, NULL, NULL);
+    SU_DEBUG_5(("nta: stopped concurrent query (%p) as results were found"
+                " in cache for \"%s\" query (%p) \"%s\" \n",
+                (void*) sr->sr_query, orq->orq_tpn->tpn_host,
+                (void *)sq, sq->sq_domain));
   }
 }
 
