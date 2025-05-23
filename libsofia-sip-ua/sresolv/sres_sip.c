@@ -875,7 +875,7 @@ sres_sip_log_answers(sres_sip_t *srs,
 
   if (answers == NULL)
     return;
-  if (SU_LOG->log_level < 5)
+  if (SU_LOG_LEVEL < 5)
     return;
 
   previous = step->sp_target;
@@ -1625,7 +1625,7 @@ sres_sip_append_result(sres_sip_t *srs,
       break;
   }
 
-  if ((srs->srs_canonname && srs->srs_numeric) || (SU_LOG->log_level >= 5)) {
+  if ((srs->srs_canonname && srs->srs_numeric) || (SU_LOG_LEVEL >= 5)) {
     unsigned port = 0;
     char const *lb = "", *rb = "";
 

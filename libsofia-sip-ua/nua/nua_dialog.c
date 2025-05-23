@@ -434,7 +434,7 @@ void nua_dialog_log_usage(nua_owner_t *own, nua_dialog_state_t *ds)
 {
   nua_dialog_usage_t *du;
 
-  if (SU_LOG->log_level >= 3) {
+  if (SU_LOG_LEVEL >= 3) {
     char buffer[160];
     size_t l = 0, N = sizeof buffer;
     ssize_t n;

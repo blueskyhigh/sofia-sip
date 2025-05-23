@@ -4196,7 +4196,7 @@ void sres_log_response(sres_resolver_t const *res,
 		       sres_query_t const *query,
 		       sres_record_t * const *reply)
 {
-  if (SU_LOG->log_level >= 5) {
+  if (SU_LOG_LEVEL >= 5) {
 #ifndef ADDRSIZE
 #define ADDRSIZE 48
 #endif
