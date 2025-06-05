@@ -159,7 +159,7 @@ static void tplist_remove(tport_t **list, tport_t *tp)
 }
 
 static int tport_family_from_host(const char* host);
-static tport_t *tport_primary_by_host_port(tport_t const *self, tp_name_t const *tpn);
+static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate, tp_name_t const *tpn);
 static tport_t *tport_by_name_from_primary(tport_t const *self, tp_name_t const *tpn);
 
 enum {
@@ -1904,24 +1904,44 @@ int tport_update_certificate(tport_t      *self,
 			     tp_name_t    *tpn,
 			     tagi_t const *tags) {
   char const *reason = "update";
+  int updated_transports = 0;
+  tport_primary_t* pri;
+
+  if (tport_is_master(self)) {
+    pri = self->tp_master->mr_primaries;
+  }
+  else if (tport_is_primary(self)) {
+    pri = (tport_primary_t *)self;
+  } else {
+    SU_DEBUG_2(("%s: invalid transport argument\n", __func__));
+    return -1;
+  }
 
   if (!tpn) {
     SU_DEBUG_2(("%s: no transport name\n", __func__));
     return -1;
   }
 
-  tport_t *tport = tport_primary_by_host_port(self, tpn);
-  if (!tport) {
+  for (; pri ;pri = pri->pri_next) {
+    pri = tport_primary_by_host_port(pri, tpn);
+    if (!pri) {
+      break;
+    }
+    if (pri->pri_vtable->vtp_primary_update_tls(pri, tags, &reason)) {
+      SU_DEBUG_2(("%s(%p): could not update tls certificate, reason = %s, %s\n",
+                              __func__, (void *)pri, reason, su_strerror(errno)));
+      return -1;
+    }
+    ++updated_transports ;
+  }
+
+  if (!updated_transports) {
     SU_DEBUG_2(("%s: no transport found for %s:%s\n", __func__, tpn->tpn_host,
-		tpn->tpn_port));
+                tpn->tpn_port));
     return -1;
   }
-  tport_primary_t *pri = (tport_primary_t *)tport;
-  if (pri->pri_vtable->vtp_primary_update_tls(pri, tags, &reason)) {
-    SU_DEBUG_2(("%s(%p): could not update tls certificate reason = %s, %s\n",
-			    __func__, (void *)pri, reason, su_strerror(errno)));
-    return -1;
-  }
+
+  SU_DEBUG_5(("%s: %d primaries updated", __func__, updated_transports));
 
   return 0;
 }
@@ -4675,38 +4695,34 @@ tport_t *tport_primary_by_name(tport_t const *tp, tp_name_t const *tpn)
 }
 
 /**
- * Get the primary matching a transport protocol, host and port.
+ * Get the next primary matching a transport protocol, host/canon and port.
  *
  * return NULL if no matching primary is found
  */
-static tport_t *tport_primary_by_host_port(tport_t const *tp, tp_name_t const *tpn)
+static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate, tp_name_t const *tpn)
 {
   char const *ident = tpn->tpn_ident;
   char const *host = tpn->tpn_host;
+  char const *canon = tpn->tpn_canon;
   char const *port = tpn->tpn_port;
   char const *proto = tpn->tpn_proto;
 
-  int family = 0;
+  tport_primary_t *pri = NULL;
 
-  tport_primary_t const *pri = NULL;
-  tport_primary_t const *candidate = NULL;
-
-  candidate = tp ? tp->tp_master->mr_primaries : NULL;
+  int family = tport_family_from_host(tpn->tpn_host);
 
   if (ident && strcmp(ident, tpn_any) == 0)
     ident = NULL;
-
-  family = tport_family_from_host(tpn->tpn_host);
 
   if (proto && strcmp(proto, tpn_any) == 0)
     proto = NULL;
 
   if (!ident && !proto && !family)
     // Anything goes
-    return (tport_t *)candidate;
+    return tp_candidate;
 
-  for (; candidate; candidate = candidate->pri_next) {
-    tp = candidate->pri_primary;
+  for (; tp_candidate; tp_candidate = tp_candidate->pri_next) {
+    tport_t *tp = tp_candidate->pri_primary;
 
     if (ident && (tp->tp_ident == NULL || strcmp(ident, tp->tp_ident) != 0))
       continue;
@@ -4717,14 +4733,15 @@ static tport_t *tport_primary_by_host_port(tport_t const *tp, tp_name_t const *t
 #endif
     }
     if (proto && !su_casematch(proto, tp->tp_protoname)) continue;
-    if (host && host_cmp(host, tp->tp_host)) continue;
+    if (!su_casematch(host, tp->tp_host) && !su_casematch(canon, tp->tp_canon))
+      continue;
     if (port && strcmp(port, tp->tp_port)) continue;
 
-    pri = candidate;
+    pri = tp_candidate;
     break;
   }
 
-  return (tport_t *)pri;
+  return pri;
 }
 
 /* this version goes into all matching primaries for the requested transport name*/
