@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -43,7 +43,7 @@ target_include_directories(ipt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
     PRIVATE $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
-if(ENABLE_UNIT_TESTS)
+if(BUILD_TESTING)
 	set(TESTERS
 	    torture_base64
 	    utf8test
@@ -52,5 +52,6 @@ if(ENABLE_UNIT_TESTS)
 	foreach(tester ${TESTERS})
 	    add_executable(${tester} ${tester}.c)
 	    target_link_libraries(${tester} PRIVATE ipt su)
+		add_test(NAME ${tester} COMMAND ${tester})
 	endforeach(tester)
 endif()

@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -30,11 +30,6 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(nua OBJECT
-#     check_etsi.c
-#     check_nua.c
-#     check_register.c
-#     check_session.c
-#     check_simple.c
     nua.c
     nua_client.c
     nua_common.c
@@ -74,3 +69,15 @@ target_include_directories(nua
     $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 add_dependencies(nua msg sip)
+
+if(BUILD_TESTING)
+	add_executable(check_nua
+		check_etsi.c
+		check_nua.c
+		check_register.c
+		check_session.c
+		check_simple.c
+	)
+	target_link_libraries(check_nua PRIVATE ipt iptsec msg nea nta nua sdp sip s2 soa sresolv stun su tport url)
+	add_test(NAME check_nua COMMAND check_nua)
+endif()

@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "ssl.h"
+#include "openssl/ssl.h"
 #include "tls.h"
 
 typedef int (*IO_HANDLER)(int i);

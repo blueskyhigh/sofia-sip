@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2025 Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -27,21 +27,25 @@ cmake_policy(SET CMP0077 NEW)
 
 project(sofia-sip VERSION 1.13.33 LANGUAGES C)
 
-option(ENABLE_UNIT_TESTS "Build unit test executables (WIP)" OFF)
+# The BUILD_TESTING option is added when including CTest but we want to have it disabled by default
+option(BUILD_TESTING "Build tests" OFF)
+option(BUILD_TESTING_TOOLS "Build executable useful for testing" OFF)
+
+include(cmake/macros.cmake)
 
 find_package(OpenSSL REQUIRED)
 
-if(ENABLE_UNIT_TESTS)
-	find_path(LIBCHECK_INCLUDE_DIR check.h)
-	find_library(LIBCHECK_LIBRARIES check)
-
-	if (LIBCHECK_INCLUDE_DIR AND LIBCHECK_LIBRARIES)
-	    set(HAVE_CHECK YES)
-	endif()
+if(BUILD_TESTING)
+	include(FindPkgConfig)
+	include(CTest)
+	list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+	find_package(Check REQUIRED)
+	set(HAVE_CHECK YES)
 endif()
 
 include(CheckCSourceCompiles)
 include(CheckIncludeFile)
+include(CheckSymbolExists)
 check_symbol_exists("clock_getcpuclockid" "time.h" HAVE_CLOCK_GETCPUCLOCKID)
 check_include_file("netpacket/packet.h" HAVE_NETPACKET_PACKET_H)
 check_include_file("sys/epoll.h" HAVE_EPOLL)
@@ -66,7 +70,7 @@ check_c_source_compiles("
   		setsockopt(s, SOL_SOCKET, SO_RCVBUFFORCE, &one, sizeof(one));
 		return 0;
     	}	"
-	HAVE_SO_RCVBUFFORCE  
+	HAVE_SO_RCVBUFFORCE
 )
 check_c_source_compiles("
 	#include <sys/types.h>
@@ -89,7 +93,7 @@ check_c_source_compiles("
   		setsockopt(s, SOL_IP, IP_RECVERR, &one, sizeof(one));
 		return 0;
     	}	"
-	HAVE_IP_RECVERR  
+	HAVE_IP_RECVERR
 )
 
 check_c_source_compiles("
@@ -125,6 +129,6 @@ endif()
 include_directories(${PROJECT_BINARY_DIR})
 
 add_subdirectory(libsofia-sip-ua)
-if(ENABLE_UNIT_TESTS)
+if(BUILD_TESTING)
 	add_subdirectory(s2check)
 endif()

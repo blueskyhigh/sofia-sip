@@ -28,7 +28,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 
-#include "ssl.h"
+#include "openssl/ssl.h"
 #include "tls.h"
 
 void write_file(FILE *fp, int size);

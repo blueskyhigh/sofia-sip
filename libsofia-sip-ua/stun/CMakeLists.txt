@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -31,7 +31,6 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(stun OBJECT
-#     lookup_stun_server.c
     stun.c
 #     stunc.c
     stun_common.c
@@ -41,10 +40,15 @@ add_library(stun OBJECT
     ${CMAKE_CURRENT_BINARY_DIR}/stun_tag_ref.c
 )
 target_compile_options(stun PRIVATE -fPIC)
-target_link_libraries(stun OpenSSL::Crypto)
+target_link_libraries(stun OpenSSL::SSL OpenSSL::Crypto sresolv)
 target_include_directories(stun
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
     PRIVATE $<TARGET_PROPERTY:features,INTERFACE_INCLUDE_DIRECTORIES>
     $<TARGET_PROPERTY:sresolv,INTERFACE_INCLUDE_DIRECTORIES>
     $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
+
+if (BUILD_TESTING AND BUILD_TESTING_TOOLS)
+	add_executable(lookup_stun_server lookup_stun_server.c)
+	target_link_libraries(lookup_stun_server PRIVATE bnf sresolv stun su url)
+endif()

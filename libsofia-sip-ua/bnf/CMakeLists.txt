@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -35,7 +35,8 @@ target_include_directories(bnf
     PRIVATE $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
-if(ENABLE_UNIT_TESTS)
+if(BUILD_TESTING)
 	add_executable(torture_bnf torture_bnf.c)
 	target_link_libraries(torture_bnf PRIVATE bnf su)
+	add_test(NAME torture_bnf COMMAND torture_bnf)
 endif()

@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -36,7 +36,6 @@ add_library(soa OBJECT
     soa_static.c
     soa_tag.c
     soa_tag_ref.c
-#     test_soa.c
 )
 target_compile_options(soa PRIVATE -fPIC)
 target_include_directories(soa
@@ -47,3 +46,9 @@ target_include_directories(soa
     $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
 add_dependencies(soa sip)
+
+if(BUILD_TESTING)
+	add_executable(test_soa test_soa.c)
+	target_link_libraries(test_soa PRIVATE msg s2 sdp sip soa url)
+	add_test(NAME test_soa COMMAND test_soa)
+endif()

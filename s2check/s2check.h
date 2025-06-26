@@ -47,7 +47,7 @@ SOFIA_BEGIN_DECLS
 /* Redirect tcase_add_test() to our function */
 #define tcase_add_test(tc, tf) s2_tcase_add_test(tc, tf, "" #tf "", 0, 0, 1)
 
-void s2_tcase_add_test(TCase *, TFun, char const *name,
+void s2_tcase_add_test(TCase *, const TTest *, char const *name,
 		       int signo, int start, int end);
 
 #define tcase_add_loop_test(tc, tf, s, e) \

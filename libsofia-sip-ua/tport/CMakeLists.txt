@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -33,9 +33,6 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(tport OBJECT
-#     test_tport.c
-#     tls_test_client.c
-#     tls_test_server.c
     tport.c
     tport_logging.c
 #     tport_rand.c
@@ -65,5 +62,11 @@ target_include_directories(tport
     $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
     ${OPENSSL_INCLUDE_DIR}
 )
-target_link_libraries(tport PUBLIC OpenSSL::SSL)
+target_link_libraries(tport PUBLIC OpenSSL::SSL stun)
 add_dependencies(tport http msg)
+
+if(BUILD_TESTING)
+	add_executable(test_tport test_tport.c)
+	target_link_libraries(test_tport PRIVATE bnf http ipt msg msg-test stun sresolv su tport url)
+	add_test(NAME test_tport COMMAND test_tport -v WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endif()

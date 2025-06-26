@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -85,7 +85,7 @@ target_include_directories(msg
     $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
-if(ENABLE_UNIT_TESTS)
+if(BUILD_TESTING)
 	add_library(msg-test OBJECT
 	    test_class.c
 	    test_inlined.c
@@ -99,13 +99,12 @@ if(ENABLE_UNIT_TESTS)
 	    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 	)
 
-	set(TESTERS
-	    msg_name_hash
-	    test_msg
-	)
+	add_executable(test_msg test_msg.c)
+	target_link_libraries(test_msg PRIVATE bnf msg msg-test su url)
+	add_test(NAME test_msg COMMAND test_msg)
 
-	foreach(tester ${TESTERS})
-	    add_executable(${tester} ${tester}.c)
-	    target_link_libraries(${tester} PRIVATE bnf msg msg-test su url)
-	endforeach(tester)
+	if (BUILD_TESTING_TOOLS)
+		add_executable(msg_name_hash msg_name_hash.c)
+		target_link_libraries(msg_name_hash PRIVATE bnf msg su)
+	endif()
 endif()

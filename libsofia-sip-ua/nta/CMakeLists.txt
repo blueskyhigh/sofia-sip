@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -56,25 +56,29 @@ target_include_directories(nta
 )
 add_dependencies(nta msg sip)
 
-add_executable(portbind portbind.c)
-target_link_libraries(portbind PRIVATE nta su sip msg url bnf tport stun sresolv su http)
-
-if(ENABLE_UNIT_TESTS)
-	add_executable(check_nta
-	    check_nta_api.c
-	    check_nta.c
-	    check_nta_client.c
-	    check_nta_server.c
-	)
-	target_link_libraries(check_nta PRIVATE nta s2)
+if(BUILD_TESTING)
+	# Portbind is used by some testers
+	add_executable(portbind portbind.c)
+	target_link_libraries(portbind PRIVATE su)
 
 	set(TESTERS
-	    test_nta_api
-	#     test_nta
+		test_nta_api
+		test_nta
 	)
-
 	foreach(tester ${TESTERS})
 	    add_executable(${tester} ${tester}.c)
-	    target_link_libraries(${tester} PRIVATE bnf http features msg nta sip sresolv stun su tport url)
+	    target_link_libraries(${tester} PRIVATE bnf http features msg nta s2 sip sresolv stun su tport url)
+		configure_file("run_${tester}" "run_${tester}" COPYONLY)
+		add_test(NAME ${tester} COMMAND "env" "srcdir=${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/run_${tester}")
 	endforeach(tester)
+
+	add_executable(check_nta
+		check_nta_api.c
+		check_nta.c
+		check_nta_client.c
+		check_nta_server.c
+	)
+	target_link_libraries(check_nta PRIVATE nta s2 stun)
+	configure_file(run_check_nta run_check_nta COPYONLY)
+	add_test(NAME check_nta COMMAND "${CMAKE_CURRENT_BINARY_DIR}/run_check_nta")
 endif()

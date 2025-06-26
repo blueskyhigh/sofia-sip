@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -28,15 +28,12 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(sresolv OBJECT
-#     check_sres_sip.c
 #     resolve_sip.c
     sres_blocking.c
     sres.c
     sres_cache.c
     sresolv.c
     sres_sip.c
-#     test_sresolv.c
-#     torture_sresolv.c
 )
 target_compile_options(sresolv PRIVATE -fPIC)
 target_include_directories(sresolv
@@ -45,3 +42,16 @@ target_include_directories(sresolv
     $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
     $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
+
+if(BUILD_TESTING)
+	foreach(tester torture_sresolv check_sres_sip)
+		add_executable(${tester} ${tester}.c)
+		target_link_libraries(${tester} PRIVATE sresolv s2 su url)
+		add_test(NAME ${tester} COMMAND ${tester})
+	endforeach()
+
+	add_executable(test_sresolv test_sresolv.c)
+	target_link_libraries(test_sresolv PRIVATE sresolv su s2 url)
+	configure_file(run_test_sresolv run_test_sresolv COPYONLY)
+	add_test(NAME test_sresolv COMMAND run_test_sresolv)
+endif()

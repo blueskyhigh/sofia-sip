@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -48,15 +48,15 @@ target_include_directories(nth
 )
 add_dependencies(nth http msg)
 
-if(ENABLE_UNIT_TESTS)
-	set(TESTERS
-	    http-client
-	    http-server
-	    test_nth
-	)
+if(BUILD_TESTING)
+	add_executable(test_nth test_nth.c)
+	target_link_libraries(test_nth PRIVATE bnf http ipt iptsec msg nth sip sresolv stun su tport url)
+	add_test(NAME test_nth COMMAND test_nth)
 
-	foreach(tester ${TESTERS})
-	    add_executable(${tester} ${tester}.c)
-	    target_link_libraries(${tester} PRIVATE bnf http ipt iptsec msg nth sip sresolv stun su tport url)
-	endforeach(tester)
+	if(BUILD_TESTING_TOOLS)
+		foreach(tool http-client http-server)
+			add_executable(${tool} ${tool}.c)
+			target_link_libraries(${tool} PRIVATE bnf http ipt iptsec msg nth sip sresolv stun su tport url)
+		endforeach()
+	endif()
 endif()

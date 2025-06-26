@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -64,7 +64,9 @@ target_include_directories(iptsec
 )
 add_dependencies(iptsec http sip msg)
 
-if(ENABLE_UNIT_TESTS)
+if(BUILD_TESTING)
+	configure_file(testpasswd testpasswd COPYONLY)
 	add_executable(test_auth_digest test_auth_digest.c)
 	target_link_libraries(test_auth_digest PRIVATE bnf http ipt iptsec msg sip su url)
+	add_test(NAME test_auth_digest COMMAND test_auth_digest)
 endif()

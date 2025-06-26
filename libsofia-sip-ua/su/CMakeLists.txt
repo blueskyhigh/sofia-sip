@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -116,32 +116,42 @@ target_link_libraries(su INTERFACE pthread)
 if (APPLE)
 	target_link_libraries(su INTERFACE "-framework Foundation" "-framework SystemConfiguration")
 endif()
-add_executable(addrinfo addrinfo.c)
-target_link_libraries(addrinfo PRIVATE su)
 
-add_executable(localinfo localinfo.c)
-target_link_libraries(localinfo PRIVATE su)
-if (ENABLE_UNIT_TESTS)
-    set(CHECK_PROGRAMS
-            su_proxy
+if (BUILD_TESTING)
+    add_executable(su_proxy su_proxy.c)
+    target_link_libraries(su_proxy PRIVATE su)
+
+    set(TESTS
             test_htable
             test_htable2
             test_memmem
             test_poll
-            test_su
             torture_heap
             torture_rbtree
             torture_su
             torture_su_alloc
-            #torture_su_bm
-            #torture_su_port
             torture_su_root
             torture_su_tag
             torture_su_time
             torture_su_timer
             )
-    foreach (program ${CHECK_PROGRAMS})
-        add_executable(${program} ${program}.c)
-        target_link_libraries(${program} PRIVATE su)
-    endforeach (program)
+    foreach (test ${TESTS})
+        add_executable(${test} ${test}.c)
+        target_link_libraries(${test} PRIVATE su)
+        add_test(NAME ${test} COMMAND ${test})
+    endforeach (test)
+
+    # These tests need custom build parameters
+    foreach(tester torture_su_bm #[[torture_su_port]])
+        add_executable(${tester} ${tester}.c #[[su_global_log.c su_default_log.c su_root.c su_log.c su_port.c su_time0.c su_base_port.c su_socket_port.c su_alloc.c su_timer.c su_localinfo.c]])
+        target_include_directories(${tester} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
+        add_test(NAME ${tester} COMMAND ${tester})
+    endforeach()
+
+    foreach(tester addrinfo localinfo test_su)
+        add_executable(${tester} ${tester}.c)
+        target_link_libraries(${tester} PRIVATE su)
+        configure_file("run_${tester}" "run_${tester}" COPYONLY)
+        add_test(NAME ${tester} COMMAND "run_${tester}")
+    endforeach()
 endif ()

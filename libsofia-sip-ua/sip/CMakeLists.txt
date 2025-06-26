@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -122,15 +122,20 @@ target_include_directories(sip
 )
 add_dependencies(sip msg)
 
-if(ENABLE_UNIT_TESTS)
-	set(TESTERS
-	    test_date
-	    test_sip_msg
-	    torture_sip
-	    validator
-	)
-	foreach(tester ${TESTERS})
+if(BUILD_TESTING)
+	foreach(tester test_date test_sip_msg)
 	    add_executable(${tester} ${tester}.c)
 	    target_link_libraries(${tester} PRIVATE sip su msg url bnf)
-	endforeach(tester)
+		configure_file("run_${tester}" "run_${tester}" COPYONLY)
+		add_test(NAME ${tester} COMMAND env "srcdir=${CMAKE_CURRENT_SOURCE_DIR}" "./run_${tester}")
+	endforeach()
+
+	add_executable(torture_sip torture_sip.c)
+	target_link_libraries(torture_sip PRIVATE sip su msg url bnf)
+	add_test(NAME torture_sip COMMAND torture_sip)
+
+	if(BUILD_TESTING_TOOLS)
+		add_executable(validator validator.c)
+		target_link_libraries(validator PRIVATE sip su msg url bnf)
+	endif()
 endif()
