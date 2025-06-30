@@ -1224,11 +1224,15 @@ tport_primary_launch_reaper(tport_primary_t *self)
 /** Create a new reference to a transport object. */
 tport_t *tport_ref(tport_t *tp)
 {
+  size_t rc = su_home_refcount(tp->tp_home);
+  SU_DEBUG_7(("tport_ref(%p): %lu -> %lu\n", tp, rc, rc + 1));
   return (tport_t *)su_home_ref(tp->tp_home);
 }
 
 static void _tport_unref(tport_t *tp)
 {
+  size_t rc = su_home_refcount(tp->tp_home);
+  SU_DEBUG_7(("tport_unref(%p): %lu -> %lu\n", tp, rc, rc - 1));
   su_home_unref(tp->tp_home);
 }
 
