@@ -113,7 +113,7 @@ struct tp_test_s {
   tport_t   *tt_tcp;
 };
 
-int tstflags;
+int tstflags = 0;
 #define TSTFLAGS tstflags
 
 #include <sofia-sip/tstdef.h>
@@ -1651,7 +1651,6 @@ void usage(int exitcode)
 
 int main(int argc, char *argv[])
 {
-  int flags = 0;	/* XXX */
   int retval = 0;
   int no_alarm = 0;
   int i;
@@ -1681,7 +1680,7 @@ int main(int argc, char *argv[])
 #endif
 
   /* Use log */
-  if (flags & tst_verbatim)
+  if (tstflags & tst_verbatim)
     tport_log->log_default = 9;
   else
     tport_log->log_default = 1;
