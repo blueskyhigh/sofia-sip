@@ -3492,8 +3492,9 @@ tport_t *tport_tsend(tport_t *self,
 	      (void *)self, TPN_ARGS(tpn)));
 
   if (tport_is_master(self)) {
-    /*tport_by_name() might return a secondary transport if exist, otherwise a primary transport */
-    primary = (tport_primary_t *)tport_by_name(self, tpn);
+    // As tport_by_name() might return a secondary transport, select tp_pri from
+    // the returned tport_t, so we make sure we have a primary transport here.
+    primary = tport_by_name(self, tpn)->tp_pri;
     if (!primary) {
       msg_set_errno(msg, EPROTONOSUPPORT);
       return NULL;
