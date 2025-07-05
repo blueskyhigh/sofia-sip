@@ -70,21 +70,7 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/sip_parser_table.c
 
 sofia_add_tag_awk_command(${CMAKE_CURRENT_BINARY_DIR}/sip_tag.c sip_tag_ref.c)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_extra.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip.h
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_hclasses.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_header.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_parser.h
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_protos.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_status.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_tag_class.h
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_tag.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_util.h
-	PARENT_SCOPE
-)
-
-add_library(sip OBJECT
+add_library(sip STATIC
 	sip_basic.c
 	sip_caller_prefs.c
 	sip_event.c
@@ -112,30 +98,38 @@ add_library(sip OBJECT
 	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_tag.h
 	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_extra.h
 )
+sofiasip_target_set_public_headers(sip
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_extra.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_hclasses.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_header.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_parser.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_protos.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_status.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_tag_class.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sip_tag.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sip_util.h
+)
 target_compile_options(sip PRIVATE -fPIC)
 target_include_directories(sip
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
-	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
-add_dependencies(sip msg)
+target_link_libraries(sip PUBLIC msg su)
 
 if(BUILD_TESTING)
 	foreach(tester test_date test_sip_msg)
 		add_executable(${tester} ${tester}.c)
-		target_link_libraries(${tester} PRIVATE sip su msg url bnf)
+		target_link_libraries(${tester} PRIVATE sip msg url bnf)
 		configure_file("run_${tester}" "run_${tester}" COPYONLY)
 		add_test(NAME ${tester} COMMAND env "srcdir=${CMAKE_CURRENT_SOURCE_DIR}" "./run_${tester}")
 	endforeach()
 
 	add_executable(torture_sip torture_sip.c)
-	target_link_libraries(torture_sip PRIVATE sip su msg url bnf)
+	target_link_libraries(torture_sip PRIVATE sip)
 	add_test(NAME torture_sip COMMAND torture_sip)
 
 	if(BUILD_TESTING_TOOLS)
 		add_executable(validator validator.c)
-		target_link_libraries(validator PRIVATE sip su msg url bnf)
+		target_link_libraries(validator PRIVATE sip)
 	endif()
 endif()

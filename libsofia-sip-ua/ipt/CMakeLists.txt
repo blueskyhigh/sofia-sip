@@ -20,28 +20,25 @@
 #
 ############################################################################
 
-
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/base64.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/rc4.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/token64.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/uniqueid.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/utf8.h
-	PARENT_SCOPE
-)
-
-add_library(ipt OBJECT
+add_library(ipt STATIC
 	base64.c
 	rc4.c
 	token64.c
 	ucs2.c
 	ucs4.c
 	utf8.c
+	utf8internal.h
+)
+sofiasip_target_set_public_headers(ipt
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/base64.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/rc4.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/token64.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/uniqueid.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/utf8.h
 )
 target_compile_options(ipt PRIVATE -fPIC)
-target_include_directories(ipt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-)
+target_include_directories(ipt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ipt PUBLIC su)
 
 if(BUILD_TESTING)
 	set(TESTERS
@@ -51,7 +48,7 @@ if(BUILD_TESTING)
 
 	foreach(tester ${TESTERS})
 		add_executable(${tester} ${tester}.c)
-		target_link_libraries(${tester} PRIVATE ipt su)
+		target_link_libraries(${tester} PRIVATE ipt)
 		add_test(NAME ${tester} COMMAND ${tester})
 	endforeach(tester)
 endif()

@@ -23,28 +23,28 @@
 
 sofia_add_tag_awk_command(url_tag.c url_tag_ref.c)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
+add_library(url STATIC
+	url.c
+	urlmap.c urlmap.h
+	url_tag.c
+	url_tag_ref.c
+)
+sofiasip_target_set_public_headers(url
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/url.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/url_tag_class.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/url_tag.h
-	PARENT_SCOPE
-)
-
-add_library(url OBJECT
-	url.c
-	urlmap.c
-	url_tag.c
-	url_tag_ref.c
 )
 target_compile_options(url PRIVATE -fPIC)
 target_include_directories(url
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
+target_link_libraries(url
+	PUBLIC bnf su
+)
+
 
 if(BUILD_TESTING)
 	add_executable(torture_url torture_url.c)
-	target_link_libraries(torture_url PRIVATE bnf su url)
+	target_link_libraries(torture_url PRIVATE url)
 	add_test(NAME torture_url COMMAND torture_url)
 endif()

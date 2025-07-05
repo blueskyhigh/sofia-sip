@@ -22,12 +22,11 @@
 
 
 add_library(s2 STATIC
-	EXCLUDE_FROM_ALL
-	exit77.c
-	s2base.c
-	s2dns.c
-	s2_localinfo.c
-	s2sip.c
+	s2_localinfo.c s2_localinfo.h
+	s2base.c s2base.h
+	s2check.h
+	s2dns.c s2dns.h
+	s2sip.c s2sip.h
 	s2tcase.c
 	s2time.c
 )
@@ -35,5 +34,6 @@ target_include_directories(s2
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 )
 target_link_libraries(s2
-	PUBLIC bnf http msg sip sresolv su tport url Check
+	PUBLIC sip su tport Check
+	PRIVATE sresolv
 )

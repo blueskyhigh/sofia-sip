@@ -42,7 +42,26 @@ sofia_configure_file(test_table.c.in test_table.c test_class.h PT
 	module=msg_test prefix=msg MC_HASH_SIZE=127 multipart=msg_multipart
 )
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
+add_library(msg STATIC
+	msg_auth.c
+	msg_basic.c
+	msg.c
+	msg_date.c
+	msg_generic.c
+	msg_header_copy.c
+	msg_header_make.c
+	msg_inlined.c
+	msg_internal.h
+	msg_mclass.c
+	msg_mime.c
+	msg_parser.c
+	msg_parser_util.c
+	msg_tag.c
+	${CMAKE_CURRENT_BINARY_DIR}/msg_mime_table.c
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_mime_protos.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_protos.h
+)
+sofiasip_target_set_public_headers(msg
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/msg_addr.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/msg_buffer.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/msg_date.h
@@ -56,55 +75,28 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_protos.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/msg_tag_class.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/msg_types.h
-	PARENT_SCOPE
-)
-
-add_library(msg OBJECT
-	msg_auth.c
-	msg_basic.c
-	msg.c
-	msg_date.c
-	msg_generic.c
-	msg_header_copy.c
-	msg_header_make.c
-	msg_inlined.c
-	msg_mclass.c
-	msg_mime.c
-	msg_parser.c
-	msg_parser_util.c
-	msg_tag.c
-	${CMAKE_CURRENT_BINARY_DIR}/msg_mime_table.c
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_mime_protos.h
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_protos.h
 )
 target_compile_options(msg PRIVATE -fPIC)
 target_include_directories(msg
-	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
-	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
 )
+target_link_libraries(msg PUBLIC bnf su url)
 
 if(BUILD_TESTING)
-	add_library(msg-test OBJECT
-		test_class.c
+	add_library(msg-test STATIC
+		test_class.c test_class.h
 		test_inlined.c
 		${CMAKE_CURRENT_BINARY_DIR}/test_protos.h
 		${CMAKE_CURRENT_BINARY_DIR}/test_table.c
 	)
-	target_include_directories(msg-test
-		PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-		$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-		$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-		$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
-	)
+	target_link_libraries(msg-test PUBLIC msg su)
 
 	add_executable(test_msg test_msg.c)
-	target_link_libraries(test_msg PRIVATE bnf msg msg-test su url)
+	target_link_libraries(test_msg PRIVATE msg msg-test)
 	add_test(NAME test_msg COMMAND test_msg)
 
 	if (BUILD_TESTING_TOOLS)
 		add_executable(msg_name_hash msg_name_hash.c)
-		target_link_libraries(msg_name_hash PRIVATE bnf msg su)
+		target_link_libraries(msg_name_hash PRIVATE msg)
 	endif()
 endif()

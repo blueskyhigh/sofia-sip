@@ -23,61 +23,50 @@
 
 sofia_add_tag_awk_command("${CMAKE_CURRENT_SOURCE_DIR}/nua_tag.c" "nua_tag_ref.c" "nua_tag_list")
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nua.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nua_tag.h
-	PARENT_SCOPE
-)
-
-add_library(nua OBJECT
+add_library(nua STATIC
 	nua.c
-	nua_client.c
+	nua_client.c nua_client.h
 	nua_common.c
-	nua_dialog.c
+	nua_dialog.c nua_dialog.h
 	nua_event_server.c
 	nua_extension.c
 	nua_message.c
 	nua_notifier.c
 	nua_options.c
-	nua_params.c
+	nua_params.c nua_params.h
 	nua_publish.c
 	nua_register.c
 	nua_registrar.c
-	nua_server.c
+	nua_server.c nua_server.h
 	nua_session.c
-	nua_stack.c
+	nua_stack.c nua_stack.h
 	nua_subnotref.c
 	nua_tag.c
 	nua_tag_ref.c
-	outbound.c
+	nua_types.h
+	outbound.c outbound.h
+)
+sofiasip_target_set_public_headers(nua
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nua.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nua_tag.h
 )
 target_compile_options(nua PRIVATE -fPIC)
 target_include_directories(nua
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:iptsec,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:nea,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:stun,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:sdp,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:soa,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:tport,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
-add_dependencies(nua msg sip)
+target_link_libraries(nua
+	PUBLIC nea nta sdp sip soa su url
+	PRIVATE ipt iptsec stun tport
+)
 
 if(BUILD_TESTING)
 	add_executable(check_nua
 		check_etsi.c
-		check_nua.c
+		check_nua.c check_nua.h
 		check_register.c
 		check_session.c
 		check_simple.c
 	)
-	target_link_libraries(check_nua PRIVATE ipt iptsec msg nea nta nua sdp sip s2 soa sresolv stun su tport url)
+	target_link_libraries(check_nua PRIVATE nua s2 sresolv)
 	add_test(NAME check_nua COMMAND check_nua)
 endif()

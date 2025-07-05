@@ -22,32 +22,30 @@
 
 sofia_add_tag_awk_command(sdp_tag.c sdp_tag_ref.c)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sdp.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sdp_tag.h
-	PARENT_SCOPE
-)
-
-add_library(sdp OBJECT
+add_library(sdp STATIC
 	sdp.c
 	sdp_parse.c
 	sdp_print.c
 	sdp_tag.c
 	sdp_tag_ref.c
 )
+sofiasip_target_set_public_headers(sdp
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sdp.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/sdp_tag.h
+)
 target_compile_options(sdp PRIVATE -fPIC)
 target_include_directories(sdp
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
+target_link_libraries(sdp PUBLIC su)
 
 if(BUILD_TESTING)
 	add_executable(torture_sdp torture_sdp.c)
-	target_link_libraries(torture_sdp PRIVATE sdp su)
+	target_link_libraries(torture_sdp PRIVATE sdp)
 	add_test(NAME torture_sdp COMMAND torture_sdp)
 
 	add_executable(test_sdp test_sdp.c)
-	target_link_libraries(test_sdp PRIVATE sdp su)
+	target_link_libraries(test_sdp PRIVATE sdp)
 	configure_file(run_test_sdp run_test_sdp COPYONLY)
 	add_test(NAME test_sdp COMMAND run_test_sdp ./test_sdp "${CMAKE_CURRENT_SOURCE_DIR}/tests")
 endif()

@@ -20,23 +20,21 @@
 #
 ############################################################################
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
+add_library(bnf STATIC
+	bnf.c
+)
+sofiasip_target_set_public_headers(bnf
 	"${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/bnf.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/hostdomain.h"
-	PARENT_SCOPE
-)
-
-add_library(bnf OBJECT
-	bnf.c
 )
 target_compile_options(bnf PRIVATE -fPIC)
 target_include_directories(bnf
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
+target_link_libraries(bnf PUBLIC su)
 
 if(BUILD_TESTING)
 	add_executable(torture_bnf torture_bnf.c)
-	target_link_libraries(torture_bnf PRIVATE bnf su)
+	target_link_libraries(torture_bnf PRIVATE bnf)
 	add_test(NAME torture_bnf COMMAND torture_bnf)
 endif()

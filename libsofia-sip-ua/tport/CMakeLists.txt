@@ -25,15 +25,9 @@ find_package(OpenSSL REQUIRED)
 
 sofia_add_tag_awk_command(tport_tag.c tport_tag_ref.c)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/tport.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/tport_plugins.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/tport_tag.h
-	PARENT_SCOPE
-)
-
-add_library(tport OBJECT
+add_library(tport STATIC
 	tport.c
+	tport_internal.h
 	tport_logging.c
 #	tport_rand.c
 #	tport_sigcomp.c
@@ -41,7 +35,7 @@ add_library(tport OBJECT
 	tport_stub_stun.c
 	tport_tag.c
 #	tport_threadpool.c
-	tport_tls.c
+	tport_tls.c tport_tls.h
 	tport_type_connect.c
 	tport_type_sctp.c
 	tport_type_stun.c
@@ -50,23 +44,23 @@ add_library(tport OBJECT
 	tport_type_udp.c
 	${CMAKE_CURRENT_BINARY_DIR}/tport_tag_ref.c
 )
+sofiasip_target_set_public_headers(tport
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/tport.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/tport_plugins.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/tport_tag.h
+)
 target_compile_options(tport PRIVATE -fPIC)
 target_include_directories(tport
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:http,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:stun,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
-	${OPENSSL_INCLUDE_DIR}
 )
-target_link_libraries(tport PUBLIC OpenSSL::SSL stun)
+target_link_libraries(tport
+	PUBLIC msg stun su url OpenSSL::SSL
+	PRIVATE http
+)
 add_dependencies(tport http msg)
 
 if(BUILD_TESTING)
 	add_executable(test_tport test_tport.c)
-	target_link_libraries(test_tport PRIVATE bnf http ipt msg msg-test stun sresolv su tport url)
+	target_link_libraries(test_tport PRIVATE msg-test ipt tport)
 	add_test(NAME test_tport COMMAND test_tport -v WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endif()

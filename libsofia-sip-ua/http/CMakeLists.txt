@@ -47,19 +47,7 @@ sofia_configure_file(http_parser_table.c.in
 
 sofia_add_tag_awk_command(${CMAKE_CURRENT_BINARY_DIR}/http_tag.c http_tag_ref.c)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_header.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_parser.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_tag_class.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_status.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_hclasses.h
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_protos.h
-	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_tag.h
-	PARENT_SCOPE
-)
-
-add_library(http OBJECT
+add_library(http STATIC
 	http_basic.c
 	http_extra.c
 	http_header.c
@@ -73,18 +61,24 @@ add_library(http OBJECT
 	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_protos.h
 	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_tag.h
 )
+sofiasip_target_set_public_headers(http
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_header.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_parser.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_tag_class.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_status.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/http_hclasses.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_protos.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_tag.h
+)
 target_compile_options(http PRIVATE -fPIC)
 target_include_directories(http
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
-	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
-add_dependencies(http msg)
+target_link_libraries(http PUBLIC msg su url)
 
 if(BUILD_TESTING)
 	add_executable(test_http test_http.c)
-	target_link_libraries(test_http PRIVATE bnf http msg msg-test su url)
+	target_link_libraries(test_http PRIVATE http msg-test)
 	add_test(NAME test_http COMMAND test_http)
 endif()

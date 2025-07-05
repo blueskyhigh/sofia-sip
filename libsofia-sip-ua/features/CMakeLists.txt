@@ -23,19 +23,10 @@
 
 configure_file(sofia-sip/sofia_features.h.in sofia-sip/sofia_features.h @ONLY)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	"${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sofia_features.h"
-	PARENT_SCOPE
-)
-
-add_library(features OBJECT features.c)
+add_library(features STATIC features.c)
+sofiasip_target_set_public_headers(features "${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/sofia_features.h")
 target_include_directories(features
 	PUBLIC ${CMAKE_CURRENT_BINARY_DIR}
-	PRIVATE $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:stun,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:tport,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 target_compile_options(features PRIVATE "-fPIC")
-add_dependencies(features msg)
+target_link_libraries(features PRIVATE tport stun su)

@@ -23,32 +23,30 @@
 
 sofia_add_tag_awk_command(stun_tag.c stun_tag_ref.c)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/stun_common.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/stun.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/stun_tag.h
-	PARENT_SCOPE
-)
-
-add_library(stun OBJECT
+add_library(stun STATIC
 	stun.c
-	stunc.c
+#	stunc.c
 	stun_common.c
 	stun_dns.c
+	stun_internal.h
 	stun_mini.c
 	stun_tag.c
 	${CMAKE_CURRENT_BINARY_DIR}/stun_tag_ref.c
 )
+sofiasip_target_set_public_headers(stun
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/stun_common.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/stun.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/stun_tag.h
+)
 target_compile_options(stun PRIVATE -fPIC)
-target_link_libraries(stun OpenSSL::SSL OpenSSL::Crypto sresolv)
 target_include_directories(stun
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:features,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:sresolv,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
+target_link_libraries(stun
+	PUBLIC su
+	PRIVATE sresolv OpenSSL::SSL)
 
 if (BUILD_TESTING AND BUILD_TESTING_TOOLS)
 	add_executable(lookup_stun_server lookup_stun_server.c)
-	target_link_libraries(lookup_stun_server PRIVATE bnf sresolv stun su url)
+	target_link_libraries(lookup_stun_server PRIVATE stun)
 endif()

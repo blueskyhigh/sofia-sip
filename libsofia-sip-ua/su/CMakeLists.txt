@@ -23,7 +23,58 @@
 
 configure_file(sofia-sip/su_configure.h.cmake sofia-sip/su_configure.h COPYONLY)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS} 
+add_library(su STATIC
+	#foo.c
+	#getopt.c
+	#inet_pton.c
+	#memccpy.c
+	#memcspn.c
+	#memmem.c
+	#memspn.c
+	#poll.c
+	smoothsort.c
+	string0.c
+	strtoull.c
+	su_addrinfo.c
+	su_alloc.c
+	su_alloc_lock.c
+	su_base_port.c
+	su_bm.c
+	su.c
+	su_default_log.c
+	su_devpoll_port.c
+	su_epoll_port.c
+	su_errno.c
+	su_global_log.c
+	su_kqueue_port.c
+	su_localinfo.c
+	su_log.c
+	su_md5.c
+	su_module_debug.h
+	su_os_nw.c
+	#su_perf.c
+	su_poll_port.c
+	su_port.c su_port.h
+	su_pthread_port.c
+	su_root.c
+	su_select_port.c
+	su_socket_port.c
+	su_sprintf.c
+	su_strdup.c
+	su_string.c
+	su_strlst.c
+	su_tag.c
+	su_tag_io.c
+	su_taglist.c
+	su_time0.c
+	su_time.c
+	su_timer.c
+	su_uniqueid.c
+	su_vector.c
+	su_wait.c
+	#su_win32_port.c
+)
+sofiasip_target_set_public_headers(su
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/heap.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/htable2.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/htable.h
@@ -57,58 +108,6 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/su_vector.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/su_wait.h
 	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/tstdef.h
-	PARENT_SCOPE
-)
-
-add_library(su OBJECT
-#	foo.c
-#	getopt.c
-#	inet_pton.c
-#	memccpy.c
-#	memcspn.c
-#	memmem.c
-#	memspn.c
-#	poll.c
-	smoothsort.c
-	string0.c
-	strtoull.c
-	su_addrinfo.c
-	su_alloc.c
-	su_alloc_lock.c
-	su_base_port.c
-	su_bm.c
-	su.c
-	su_default_log.c
-	su_devpoll_port.c
-	su_epoll_port.c
-	su_errno.c
-	su_global_log.c
-	su_kqueue_port.c
-	su_localinfo.c
-	su_log.c
-	su_md5.c
-	su_os_nw.c 
-#	su_perf.c
-	su_poll_port.c
-	su_port.c
-	su_pthread_port.c
-	su_root.c
-	su_select_port.c
-	su_socket_port.c
-	su_sprintf.c
-	su_strdup.c
-	su_string.c
-	su_strlst.c
-	su_tag.c
-	su_tag_io.c
-	su_taglist.c
-	su_time0.c
-	su_time.c
-	su_timer.c
-	su_uniqueid.c
-	su_vector.c
-	su_wait.c
-#	su_win32_port.c
 )
 target_compile_options(su PRIVATE -fPIC)
 target_include_directories(su PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})

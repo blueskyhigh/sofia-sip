@@ -23,27 +23,20 @@
 
 sofia_add_tag_awk_command(nea_tag.c nea_tag_ref.c)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nea.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nea_tag.h
-	PARENT_SCOPE
-)
-
-add_library(nea OBJECT
+add_library(nea STATIC
 	nea.c
-	nea_debug.c
+	nea_debug.c nea_debug.h
 	nea_event.c
 	nea_server.c
 	nea_tag.c
 	${CMAKE_CURRENT_BINARY_DIR}/nea_tag_ref.c
 )
+sofiasip_target_set_public_headers(nea
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nea.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/nea_tag.h
+)
 target_compile_options(nea PRIVATE -fPIC)
 target_include_directories(nea
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
-add_dependencies(nea msg sip)
+target_link_libraries(nea PUBLIC nta sip su url)

@@ -23,32 +23,28 @@
 
 sofia_add_tag_awk_command(${CMAKE_CURRENT_SOURCE_DIR}/soa_tag.c soa_tag_ref.c soa_tag_list)
 
-set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa_add.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa_session.h
-	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa_tag.h
-	PARENT_SCOPE
-)
-
-add_library(soa OBJECT
+add_library(soa STATIC
 	soa.c
 	soa_static.c
 	soa_tag.c
 	soa_tag_ref.c
 )
+sofiasip_target_set_public_headers(soa ${SOFIA_SIP_PUBLIC_HEADERS}
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa_add.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa_session.h
+	${CMAKE_CURRENT_SOURCE_DIR}/sofia-sip/soa_tag.h
+)
 target_compile_options(soa PRIVATE -fPIC)
 target_include_directories(soa
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:sdp,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
-	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
-add_dependencies(soa sip)
+target_link_libraries(soa
+	PUBLIC sdp su
+	PRIVATE bnf sip)
 
 if(BUILD_TESTING)
 	add_executable(test_soa test_soa.c)
-	target_link_libraries(test_soa PRIVATE msg s2 sdp sip soa url)
+	target_link_libraries(test_soa PRIVATE s2 soa)
 	add_test(NAME test_soa COMMAND test_soa)
 endif()
