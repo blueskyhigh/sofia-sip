@@ -159,7 +159,6 @@ static void tplist_remove(tport_t **list, tport_t *tp)
 }
 
 static int tport_family_from_host(const char* host);
-static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate, tp_name_t const *tpn);
 static tport_t *tport_by_name_from_primary(tport_t const *self, tp_name_t const *tpn);
 
 enum {
@@ -3363,7 +3362,7 @@ tport_subject_search(char const *subject, su_strlst_t const *lst)
      * It is a matter of balance between security and convenience of administration.
      * I personnally don't understand why an RFC about SIP should take a position on this.
      * Furthermore there is no explanation about why they would be bad for SIP but acceptable for https.
-     * It should be the role of IETF's Network Working Group to make the decision to prohibit wildcard certificates, not 
+     * It should be the role of IETF's Network Working Group to make the decision to prohibit wildcard certificates, not
      * from the sipcore working group.
      * - SM
      */
@@ -4700,7 +4699,7 @@ tport_t *tport_primary_by_name(tport_t const *tp, tp_name_t const *tpn)
  *
  * return NULL if no matching primary is found
  */
-static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate, tp_name_t const *tpn)
+tport_t *tport_primary_by_host_port(tport_t *tp_candidate, tp_name_t const *tpn)
 {
   char const *ident = tpn->tpn_ident;
   char const *host = tpn->tpn_host;
@@ -4712,6 +4711,11 @@ static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate
 
   int family = tport_family_from_host(tpn->tpn_host);
 
+  if (!tport_is_primary(tp_candidate))
+    return NULL;
+
+  tport_primary_t * tp_candidate_primary = (tport_primary_t *) tp_candidate;
+
   if (ident && strcmp(ident, tpn_any) == 0)
     ident = NULL;
 
@@ -4722,8 +4726,8 @@ static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate
     // Anything goes
     return tp_candidate;
 
-  for (; tp_candidate; tp_candidate = tp_candidate->pri_next) {
-    tport_t *tp = tp_candidate->pri_primary;
+  for (; tp_candidate_primary; tp_candidate_primary = tp_candidate_primary->pri_next) {
+    tport_t *tp = tp_candidate_primary->pri_primary;
 
     if (ident && (tp->tp_ident == NULL || strcmp(ident, tp->tp_ident) != 0))
       continue;
@@ -4738,11 +4742,11 @@ static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate
       continue;
     if (port && strcmp(port, tp->tp_port)) continue;
 
-    pri = tp_candidate;
+    pri = tp_candidate_primary;
     break;
   }
 
-  return pri;
+  return (tport_t *)pri;
 }
 
 /* this version goes into all matching primaries for the requested transport name*/

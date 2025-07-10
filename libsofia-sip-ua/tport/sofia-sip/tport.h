@@ -351,6 +351,9 @@ TPORT_DLL tport_t *tport_primary_by_name(tport_t const *self, tp_name_t const *t
 /** Get a transport corresponding to the name */
 TPORT_DLL tport_t *tport_by_name(tport_t const *self, tp_name_t const  *);
 
+
+TPORT_DLL tport_t *tport_primary_by_host_port(tport_t *tp_candidate, tp_name_t const *tpn);
+
 /** Create a transport name corresponding to the URL. */
 TPORT_DLL int tport_name_by_url(su_home_t *, tp_name_t *,
 				url_string_t const *us);
