@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2010-2025 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -105,6 +105,22 @@ check_c_source_compiles("
 	HAVE_IPV6_RECVERR
 )
 configure_file(config.h.cmake config.h)
+
+find_program(GIT_EXECUTABLE git NAMES Git CMAKE_FIND_ROOT_PATH_BOTH)
+if(GIT_EXECUTABLE)
+	execute_process(
+			COMMAND "${GIT_EXECUTABLE}" "describe"
+			OUTPUT_VARIABLE PACKAGE_VERSION
+			OUTPUT_STRIP_TRAILING_WHITESPACE
+			RESULT_VARIABLE GIT_DESCRIBE_STATUS
+			WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+	)
+	if(GIT_DESCRIBE_STATUS EQUAL 0)
+		message(STATUS "Sofia-SIP version: ${PACKAGE_VERSION}")
+	else()
+		message(WARNING "Failed to get Sofia-SIP version through GIT describe command execution")
+	endif()
+endif()
 
 include_directories(${PROJECT_BINARY_DIR})
 
