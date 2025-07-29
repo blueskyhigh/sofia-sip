@@ -97,32 +97,49 @@ struct sigcomp_compartment;
 
 typedef long unsigned LU; 	/* for printf() and friends */
 
+/**
+ * IPv4 Network address.
+ * @note both IPv4 address and network mask are in network byte order.
+ */
+typedef struct tport_network_s {
+  in_addr_t n_mask;
+  in_addr_t n_host;
+  char const *n_str;
+  struct tport_network_s *n_next;
+} tport_network_t;
+
+typedef struct tport_networklst_s {
+  tport_network_t *nl_list;
+  char const *nl_str;
+} tport_networklst_t;
+
 /** @internal Transport parameters */
 typedef struct {
-  unsigned tpp_mtu;		/**< Maximum packet size */
-  unsigned tpp_idle;		/**< Allowed connection idle time. */
-  unsigned tpp_timeout;		/**< Allowed idle time for message. */
-  unsigned tpp_keepalive;	/**< Keepalive PING interval */
-  unsigned tpp_pingpong;	/**< PONG-to-PING interval */
-  unsigned tpp_max_read_size; /**< Maximum number of bytes read at once when extracting data from the socket */
+  unsigned tpp_mtu;		    /**< Maximum packet size */
+  unsigned tpp_idle;		    /**< Allowed connection idle time. */
+  unsigned tpp_timeout;		    /**< Allowed idle time for message. */
+  unsigned tpp_keepalive;	    /**< Keepalive PING interval */
+  unsigned tpp_pingpong;	    /**< PONG-to-PING interval */
+  unsigned tpp_max_read_size;       /**< Maximum number of bytes read at once
+                                         when extracting data from the socket */
 
-  unsigned tpp_sigcomp_lifetime;  /**< SigComp compartment lifetime  */
-  unsigned tpp_thrpsize;	/**< Size of thread pool */
+  tport_networklst_t *tpp_networks; /**< List of network addresses */
 
-  unsigned tpp_thrprqsize;	/**< Length of per-thread recv queue */
-  unsigned tpp_qsize;		/**< Size of queue */
+  unsigned tpp_sigcomp_lifetime;    /**< SigComp compartment lifetime  */
+  unsigned tpp_thrpsize;	    /**< Size of thread pool */
 
-  unsigned tpp_drop;		/**< Packet drop probablity */
-  int      tpp_tos;         	/**< IP TOS */
-  unsigned tpp_dos_time_period; /**<dos protection*/
-  unsigned tls_verify_policy;  /**<copied from TLS transport*/
+  unsigned tpp_thrprqsize;	    /**< Length of per-thread recv queue */
+  unsigned tpp_qsize;		    /**< Size of queue */
 
-  unsigned tpp_conn_orient:1;   /**< Connection-orienteded */
-  unsigned tpp_sdwn_error:1;	/**< If true, shutdown is error. */
-  unsigned tpp_stun_server:1;	/**< If true, use stun server */
-  unsigned tpp_pong2ping:1;	/**< If true, respond with pong to ping */
+  unsigned tpp_drop;		    /**< Packet drop probablity */
+  int      tpp_tos;         	    /**< IP TOS */
+  unsigned tpp_dos_time_period;     /**<dos protection*/
+  unsigned tls_verify_policy;       /**<copied from TLS transport*/
 
-
+  unsigned tpp_conn_orient:1;       /**< Connection-orienteded */
+  unsigned tpp_sdwn_error:1;	    /**< If true, shutdown is error. */
+  unsigned tpp_stun_server:1;	    /**< If true, use stun server */
+  unsigned tpp_pong2ping:1;	    /**< If true, respond with pong to ping */
 
   unsigned :0;
 

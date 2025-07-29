@@ -239,6 +239,14 @@ tag_typedef_t tptag_pingpong = UINTTAG_TYPEDEF(pingpong);
  */
 tag_typedef_t tptag_pong2ping = BOOLTAG_TYPEDEF(pong2ping);
 
+/** @def TPTAG_NETWORK(x)
+ * @note BC changes
+ *
+ * A list of networks (IPv4/netmask) to help the agent find the best outgoing
+ * transport to reach the destination.
+ */
+tag_typedef_t tptag_network = PTRTAG_TYPEDEF(network);
+
 /**@def TPTAG_SIGCOMP_LIFETIME(x)
  *
  * Default SigComp lifetime in seconds.

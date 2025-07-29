@@ -62,6 +62,8 @@ struct tport_s;
 typedef TPORT_T tport_t;
 #endif
 
+typedef struct tport_networklst_s tport_networklst_t;
+
 #ifndef TP_STACK_T
 #ifndef TP_AGENT_T
 #define TP_STACK_T struct tp_stack_s
@@ -204,6 +206,19 @@ TPORT_DLL int tport_set_params(tport_t *self, tag_type_t tag, tag_value_t value,
  * @warning does not have any effect if self or self->tp_params pointers are empty
  */
 TPORT_DLL void tport_set_max_read_size(tport_t *self, unsigned value);
+
+/**
+ * @param self pointer on tport_t instance.
+ *
+ * @return The string representation of the 'network' parameter (if set). The
+ * output is a list of comma-separated network addresses in CIDR notation.
+ */
+TPORT_DLL char const *tport_network_str(tport_t const *self);
+
+/**
+ * @return 1 if the 'network' parameter is set for this transport, 0 otherwise.
+ */
+TPORT_DLL int tport_has_network(tport_t const *self);
 
 /** Update TLS certificate for a transport
  *
