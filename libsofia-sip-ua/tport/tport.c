@@ -411,6 +411,12 @@ int tport_addrinfo_copy(su_addrinfo_t *dst, void *addr, socklen_t addrlen,
 static su_addrinfo_t *tport_addrinfo_find(su_addrinfo_t const *list,
 					  su_addrinfo_t const *ai);
 
+static tport_network_t *tport_network_list_create(tport_t *tport,
+                                                  char const *network);
+
+static tport_network_t *tport_network_create(su_home_t *home,
+                                             char const *network);
+
 static int tport_base_timer0(tport_t *self, su_time_t now);
 
 static int
@@ -681,6 +687,19 @@ tport_primary_t *tport_alloc_primary(tport_master_t *mr,
     if (!tp->tp_name->tpn_ident) {
       *return_culprit = "alloc ident";
       goto error;
+    }
+  }
+
+  char *network = NULL;
+  if (tl_gets(tags, TPTAG_NETWORK_REF(network), TAG_END()) > 0) {
+    if (network && network[0] != '\0') {
+      if (ai->ai_addr->sa_family == AF_INET)
+        pri->pri_primary->tp_params->tpp_networks =
+          tport_network_list_create(pri->pri_primary, network);
+      else
+        SU_DEBUG_3(("%s(%p): the 'network' parameter is only compatible for"
+                    " transports with an IPv4 host: ignoring ", __func__,
+                    (void *)pri));
     }
   }
 
@@ -1310,6 +1329,7 @@ int tport_get_params(tport_t const *self,
 	       TPTAG_KEEPALIVE(tpp->tpp_keepalive),
 	       TPTAG_PINGPONG(tpp->tpp_pingpong),
 	       TPTAG_PONG2PING(tpp->tpp_pong2ping),
+	       TPTAG_NETWORK(tpp->tpp_networks),
 	       TPTAG_SDWN_ERROR(tpp->tpp_sdwn_error),
 	       TPTAG_DEBUG_DROP(tpp->tpp_drop),
 	       TPTAG_THRPSIZE(tpp->tpp_thrpsize),
@@ -1435,6 +1455,156 @@ void tport_set_max_read_size(tport_t *self, unsigned value) {
     if(!self || !self->tp_params)
         return;
     self->tp_params->tpp_max_read_size = value;
+}
+
+/** Create a new linked list of tport_network_t from a string of comma-separated
+ * network addresses in CIDR notation.
+ *
+ * @param tport   pointer to a transport object.
+ * @param network string of comma-separated network addresses in CIDR notation.
+ *
+ * @return pointer to the head of the newly created linked list or NULL upon an
+ * error (or empty 'network' parameter).
+ */
+tport_network_t *tport_network_list_create(tport_t *tport, char const *network)
+{
+  if (!tport || !network || network[0] == '\0')
+    return NULL;
+
+  su_home_t *home = tport->tp_home;
+  su_home_t *tmp = su_home_new(sizeof(su_home_t));
+  if (!tmp) {
+    SU_DEBUG_2(("%s(%p): failed to allocate memory for temporary home "
+                "object ", __func__, home));
+    return NULL;
+  }
+  su_strlst_t const *networks = su_strlst_split(tmp, su_strdup(tmp, network),
+                                                ",");
+  if (!networks) {
+    SU_DEBUG_2(("%s(%p): failed to parse 'network' parameter '%s' ",
+               __func__, tport, network));
+    su_home_unref(tmp);
+    return NULL;
+  }
+  tport_network_t *self = tport_network_create(home, su_strlst_item(networks, 0));
+  if (!self) {
+    SU_DEBUG_2(("%s(%p): failed to create first list item for the 'network'"
+                " parameter '%s' ", __func__, tport, network));
+    su_home_unref(tmp);
+    return NULL;
+  }
+
+  tport_network_t *next = NULL, *current = self;
+  for(int id = 1; id < su_strlst_len(networks); id++) {
+    next = tport_network_create(home, su_strlst_item(networks, id));
+    if (!next) {
+      SU_DEBUG_2(("%s(%p): failed to add item %d to the list: aborting ",
+                 __func__, tport, id));
+      su_home_unref(tmp);
+      return NULL;
+    }
+    current->n_next = next;
+    current = next;
+  }
+
+  su_home_unref(tmp);
+  return self;
+}
+
+/** Create a new instance of tport_network_t from a network address in CIDR
+ * notation.
+ *
+ * @param home    home object that will store the newly allocated object.
+ * @param network network address in CIDR notation.
+ *
+ * @return pointer on the new instance or NULL upon an error (or empty
+ * 'network' parameter).
+ */
+tport_network_t *tport_network_create(su_home_t *home, char const *network)
+{
+  if (!home || !network || network[0] == '\0')
+    return NULL;
+
+  su_home_t *tmp = su_home_new(sizeof(su_home_t));
+  if (!tmp) {
+    SU_DEBUG_2(("%s(%p): failed to allocate memory for temporary home "
+                "object ", __func__, home));
+    return NULL;
+  }
+  su_strlst_t const *split = su_strlst_split(tmp,su_strdup(tmp, network),"/");
+  if (!split) {
+    SU_DEBUG_2(("%s(%p): failed to parse network '%s': skipping ", __func__,
+               home, network));
+    su_home_unref(tmp);
+    return NULL;
+  }
+  if (su_strlst_len(split) != 2) {
+    SU_DEBUG_2(("%s(%p): the network '%s' is invalid (unexpected number "
+                "of '/' characters): skipping ", __func__, home, network));
+    su_home_unref(tmp);
+    return NULL;
+  }
+  char const *raw_host = su_strlst_item(split, 0);
+  if (!host_is_ip4_address(raw_host)) {
+    SU_DEBUG_2(("%s(%p): the 'network' parameter can only contain IPv4 "
+                "addresses: skipping ", __func__, home));
+    su_home_unref(tmp);
+    return NULL;
+  }
+  in_addr_t host = 0;
+  su_inet_pton(AF_INET, raw_host, &host);
+  char const *raw_nb_bits = su_strlst_item(split, 1);
+  char *end = NULL;
+  unsigned long const nb_bits = strtoul(raw_nb_bits, &end, 10);
+  if (end == raw_nb_bits) {
+    SU_DEBUG_2(("%s(%p): failed to parse mask value for the network '%s': "
+                "skipping ", __func__, home, network));
+    su_home_unref(tmp);
+    return NULL;
+  }
+  if (nb_bits > 32) {
+    SU_DEBUG_2(("%s(%p): invalid mask value for the network '%s': "
+                "skipping ", __func__, home, network));
+    su_home_unref(tmp);
+    return NULL;
+  }
+  tport_network_t *item = su_alloc(home, sizeof(tport_network_t));
+  if (!item) {
+    SU_DEBUG_2(("%s(%p): failed to allocate memory for item '%s' ",
+               __func__, home, network));
+    su_home_unref(tmp);
+    return NULL;
+  }
+
+  item->n_mask = (in_addr_t)(((uint64_t)(0xFFFFFFFF) << (32 - nb_bits)) & (0xFFFFFFFF));
+  item->n_host = htonl(host);
+  item->n_str = su_strdup(home, network);
+  item->n_next = NULL;
+
+  su_home_unref(tmp);
+  return item;
+}
+
+int tport_has_network(tport_t const *self) {
+  return self && self->tp_params && self->tp_params->tpp_networks;
+}
+
+char const *tport_network_str(su_home_t* home, tport_t const *self) {
+  if (!home || !tport_has_network(self))
+    return NULL;
+
+  su_strlst_t *list = su_strlst_create(home);
+  if (!list) {
+    SU_DEBUG_2(("%s(%p): failed to allocate memory for temporary string "
+                "list object ", __func__, self));
+    return NULL;
+  }
+  tport_network_t const *item = self->tp_params->tpp_networks;
+  for (; item != NULL; item = item->n_next) {
+    su_strlst_append(list, item->n_str);
+  }
+
+  return su_strlst_join(list, home, ",");
 }
 
 extern tport_vtable_t const tport_udp_vtable;
@@ -3363,7 +3533,7 @@ tport_subject_search(char const *subject, su_strlst_t const *lst)
      * It is a matter of balance between security and convenience of administration.
      * I personnally don't understand why an RFC about SIP should take a position on this.
      * Furthermore there is no explanation about why they would be bad for SIP but acceptable for https.
-     * It should be the role of IETF's Network Working Group to make the decision to prohibit wildcard certificates, not 
+     * It should be the role of IETF's Network Working Group to make the decision to prohibit wildcard certificates, not
      * from the sipcore working group.
      * - SM
      */
@@ -4745,53 +4915,63 @@ static tport_primary_t *tport_primary_by_host_port(tport_primary_t *tp_candidate
   return pri;
 }
 
-/* this version goes into all matching primaries for the requested transport name*/
+/** Find the outgoing transport to use to reach the target 'tpn'.
+ *
+ * @param tp master transport
+ * @param tpn transport name
+ *
+ * @return best primary transport candidate to reach the target, or the
+ * secondary transport if a connection already exists between the server and
+ * the target
+ */
 tport_t *tport_by_name(tport_t const *tp, tp_name_t const *tpn)
 {
   char const *ident = tpn->tpn_ident;
+  char const *host = tpn->tpn_host;
   char const *proto = tpn->tpn_proto;
   char const *comp = tpn->tpn_comp;
   int family = 0;
-  tport_t const *default_primary = NULL;
-  tport_primary_t const *self, *nocomp = NULL;
 
-  self = tp ? tp->tp_master->mr_primaries : NULL;
+  tport_t const *candidate = NULL;
+  long long candidate_mask = -1;
+
+  tport_primary_t const *self = tp ? tp->tp_master->mr_primaries : NULL;
 
   if (ident && strcmp(ident, tpn_any) == 0)
     ident = NULL;
 
-  if (tpn->tpn_host == NULL)
-    family = 0;
+  if (host && host_is_ip4_address(host))
+    family = AF_INET;
 #if SU_HAVE_IN6
-  else if (host_is_ip6_address(tpn->tpn_host) || host_is_ip6_reference(tpn->tpn_host))
+  else if (host && host_is_ip6_address(host) || host_is_ip6_reference(host))
     family = AF_INET6;
 #endif
-  else if (host_is_ip4_address(tpn->tpn_host))
-    family = AF_INET;
   else
     family = 0;
-
 
   if (proto && strcmp(proto, tpn_any) == 0)
     proto = NULL;
 
-  if ( proto == NULL && (family != 0 || (tpn->tpn_port != NULL && *tpn->tpn_port != '\0') )){
-     /*according to https://tools.ietf.org/html/rfc3263#page-6 4. Selecting a transport protocol
-      * When no transport is specified, if ip address is numeric or port number is specified, then use UDP*/
+   // According to https://tools.ietf.org/html/rfc3263#page-6, section
+   // "4.1 Selecting a transport protocol": when no transport is specified, and
+   // if the ip address is numeric or the port number is specified, then use
+   // UDP.
+  char const *port = tpn->tpn_port;
+  if (proto == NULL && (family != 0 || (port != NULL && *port != '\0')))
      proto = "udp";
-  }
 
+  // Any primary transport could do the job here, so take the first one.
   if (!ident && !proto && !family && !comp)
-    return (tport_t *)self;		/* Anything goes */
+    return (tport_t *)self;
 
   comp = tport_canonize_comp(comp);
 
   for (; self; self = self->pri_next) {
-    tport_t const *secondary;
     tp = self->pri_primary;
 
-    if (ident && (tp->tp_ident==NULL || strcmp(ident, tp->tp_ident)!=0))
+    if (ident && (tp->tp_ident == NULL || strcmp(ident, tp->tp_ident) != 0))
       continue;
+
     if (family) {
       if (family == AF_INET && !tport_has_ip4(tp))
 	continue;
@@ -4800,38 +4980,59 @@ tport_t *tport_by_name(tport_t const *tp, tp_name_t const *tpn)
 	continue;
 #endif
     }
+
     if (proto && !su_casematch(proto, tp->tp_protoname))
       continue;
 
-    if (comp && comp != tp->tp_name->tpn_comp) {
-      if (tp->tp_name->tpn_comp == NULL && nocomp == NULL)
-	nocomp = self;
+    if (comp && comp != tp->tp_name->tpn_comp)
       continue;
+
+    if (tport_has_network(tp) && family == AF_INET) {
+      in_addr_t ip_address = 0;
+      su_inet_pton(AF_INET, host, &ip_address);
+
+      tport_network_t *networks = tp->tp_params->tpp_networks;
+      for (tport_network_t const *n = networks; n != NULL; n = n->n_next) {
+        if ((n->n_host & n->n_mask) != (htonl(ip_address) & n->n_mask))
+          continue;
+
+        SU_DEBUG_9(("%s: tport(%p) with network %s is suitable ", __func__,
+                   tp, n->n_str));
+
+        if (n->n_mask <= candidate_mask)
+          continue;
+
+        candidate = tp;
+        candidate_mask = n->n_mask;
+        SU_DEBUG_7(("%s: tport(%p) is the best candidate ",__func__, tp));
+        break;
+      }
     }
 
-    if (family == AF_INET && tpn->tpn_host && strcmp(tpn->tpn_host, "127.0.0.1") == 0 && ntohl(tp->tp_addr->su_sin.sin_addr.s_addr) == INADDR_LOOPBACK) {
-      SU_DEBUG_7(("tport: default primary changed to AF_INET loopback\n"));
-      default_primary = tp;
-    } else if (family == AF_INET6 && tpn->tpn_host && strcmp(tpn->tpn_host, "::1") == 0 && IN6_IS_ADDR_LOOPBACK(&tp->tp_addr->su_sin6.sin6_addr)) {
-      SU_DEBUG_7(("tport: default primary changed to AF_INET6 loopback\n"));
-      default_primary = tp;
-    }
-    if (!default_primary) {
-      default_primary=tp;
+    if (family == AF_INET && host && strcmp(host, "127.0.0.1") == 0 &&
+        ntohl(tp->tp_addr->su_sin.sin_addr.s_addr) == INADDR_LOOPBACK) {
+      SU_DEBUG_7(("%s: best candidate changed to AF_INET loopback ",
+                 __func__));
+      candidate = tp;
+    } else if (family == AF_INET6 && host && strcmp(host, "::1") == 0 &&
+               IN6_IS_ADDR_LOOPBACK(&tp->tp_addr->su_sin6.sin6_addr)) {
+      SU_DEBUG_7(("%s: best candidate changed to AF_INET6 loopback ",
+                 __func__));
+      candidate = tp;
     }
 
+    if (!candidate)
+      candidate = tp;
 
-    secondary=tport_by_name_from_primary(tp,tpn);
+    tport_t const *secondary = tport_by_name_from_primary(tp, tpn);
     if (secondary) {
-      SU_DEBUG_7(("tport(%p): found from primary " TPN_FORMAT "\n",
-		(void *)secondary, TPN_ARGS(tpn)));
+      SU_DEBUG_7(("%s: found secondary tport(%p) from primary tport(%p) ",
+                 __func__, secondary, self));
       return (tport_t*)secondary;
-    }else{
-       SU_DEBUG_7(("tport: not found from primary %p, trying another one..." TPN_FORMAT "\n",
-				(void *)self, TPN_ARGS(tpn)));
     }
   }
-  return (tport_t*)default_primary;
+
+  return (tport_t*)candidate;
 }
 
 /** Get transport by name. */
