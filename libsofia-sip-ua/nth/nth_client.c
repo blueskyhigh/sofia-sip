@@ -900,14 +900,16 @@ int hc_resolve_and_send(nth_client_t * hc)
 
   hc->hc_route_url = NULL;
 
-  hc->hc_tport = tport_by_name(hc->hc_engine->he_tports, hc->hc_tpn);
+  tport_t *tport = tport_by_name(hc->hc_engine->he_tports, hc->hc_tpn);
 
-  if (!hc->hc_tport) {
-    assert(hc->hc_tport);
+  if (!tport) {
+    assert(tport);
     SU_DEBUG_3(("nth client create: %s\n",
-		!hc->hc_tport ? "no transport" : "invalid message"));
+		!tport ? "no transport" : "invalid message"));
     return -1;
   }
+
+  hc->hc_tport = tport_ref(tport);
 
   if (msg_serialize(msg, http) < 0) {
     assert(hc->hc_tport);
@@ -1049,7 +1051,11 @@ static nth_client_t *hc_send(nth_client_t * hc)
     return hc;
   }
 
-  hc->hc_tport = tport_incref(tp);
+  if (hc->hc_tport != tp) {
+    // We were holding a ref to another tport_t instance, so we MUST unref here.
+    tport_unref(hc->hc_tport);
+    hc->hc_tport = tport_incref(tp);
+  }
 
   hc->hc_pending = tport_pend(tp, hc->hc_request, hc_tport_error, hc);
   if (hc->hc_pending == -1)
