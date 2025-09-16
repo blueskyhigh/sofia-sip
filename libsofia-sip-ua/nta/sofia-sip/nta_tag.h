@@ -306,6 +306,12 @@ NTA_DLL extern tag_typedef_t ntatag_cancel_2543;
 NTA_DLL extern tag_typedef_t ntatag_cancel_2543_ref;
 #define NTATAG_CANCEL_2543_REF(x) ntatag_cancel_2543_ref, tag_bool_vr(&(x))
 
+NTA_DLL extern tag_typedef_t ntatag_cancel_3261;
+#define NTATAG_CANCEL_3261(x)     ntatag_cancel_3261, tag_bool_v((x))
+
+NTA_DLL extern tag_typedef_t ntatag_cancel_3261_ref;
+#define NTATAG_CANCEL_3261_REF(x) ntatag_cancel_3261_ref, tag_bool_vr(&(x))
+
 NTA_DLL extern tag_typedef_t ntatag_cancel_408;
 #define NTATAG_CANCEL_408(x)     ntatag_cancel_408, tag_bool_v((x))
 

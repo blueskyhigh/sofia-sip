@@ -565,6 +565,8 @@ struct nta_outgoing_s
   int                  *orq_status2b;   /**< Delayed response */
 
   nta_outgoing_t       *orq_cancel;     /**< Delayed CANCEL transaction */
+  int                  orq_cancel_3261; /**< Do not complete the canceled
+                                             transaction */
 
   nta_outgoing_t       *orq_forking;    /**< Untagged transaction */
   nta_outgoing_t       *orq_forks;	/**< Tagged transactions */
@@ -7500,12 +7502,16 @@ int nta_outgoing_cancel(nta_outgoing_t *orq)
  * if callback is NULL.
  *
  * @TAGS
- * NTATAG_CANCEL_2534(), NTATAG_CANCEL_408() and all the tags that are
- * accepted by nta_outgoing_tcreate().
+ * NTATAG_CANCEL_2534(), NTATAG_CANCEL_408(), NTATAG_CANCEL_3261(), and all the
+ * tags that are accepted by nta_outgoing_tcreate().
  *
  * If NTATAG_CANCEL_408(1) or NTATAG_CANCEL_2543(1) is given, the stack
  * generates a 487 response to the request internally. If
  * NTATAG_CANCEL_408(1) is given, no CANCEL request is actually sent.
+ *
+ * @warning
+ * NTATAG_CANCEL_2534() and NTATAG_CANCEL_408() must not be used along with
+ * NTATAG_CANCEL_3261() as they have complete opposite behaviors.
  *
  * @note
  * nta_outgoing_tcancel() refuses to send a CANCEL request for non-INVITE
@@ -7517,7 +7523,7 @@ nta_outgoing_t *nta_outgoing_tcancel(nta_outgoing_t *orq,
 				     tag_type_t tag, tag_value_t value, ...)
 {
   msg_t *msg;
-  int cancel_2543, cancel_408;
+  int cancel_2543, cancel_408, cancel_3261;
   ta_list ta;
   int delay_sending;
 
@@ -7565,6 +7571,7 @@ nta_outgoing_t *nta_outgoing_tcancel(nta_outgoing_t *orq,
   tl_gets(ta_args(ta),
 	  NTATAG_CANCEL_408_REF(cancel_408),
 	  NTATAG_CANCEL_2543_REF(cancel_2543),
+	  NTATAG_CANCEL_3261_REF(cancel_3261),
 	  TAG_END());
 
   if (!cancel_408)
@@ -7587,14 +7594,15 @@ nta_outgoing_t *nta_outgoing_tcancel(nta_outgoing_t *orq,
 			     NTATAG_BRANCH_KEY(orq->orq_branch),
 			     NTATAG_DELAY_SENDING(delay_sending),
 			     NTATAG_USER_VIA(1),
+			     NTATAG_CANCEL_3261(cancel_3261),
 			     TAG_END());
 
     if (delay_sending)
       orq->orq_cancel = cancel;
 
     if (cancel) {
-      if (!delay_sending)
-	outgoing_complete(orq);
+      if (!cancel_3261 && !delay_sending)
+        outgoing_complete(orq);
       return cancel;
     }
 
@@ -7826,7 +7834,7 @@ nta_outgoing_t *outgoing_create(nta_agent_t *agent,
   char const *branch = NONE;
   char const *ack_branch = NONE;
   char const *tp_ident;
-  int delay_sending = 0, sigcomp_zap = 0;
+  int delay_sending = 0, sigcomp_zap = 0, cancel_3261 = 0;
   int pass_100 = agent->sa_pass_100, use_timestamp = agent->sa_timestamp;
 #if HAVE_SOFIA_SRESOLV
   enum nta_res_order_e res_order = agent->sa_res_order;
@@ -7915,6 +7923,9 @@ nta_outgoing_t *outgoing_create(nta_agent_t *agent,
     else if (ntatag_rel100 == tt) {
       invite_100rel = t->t_value != 0;
     }
+    else if (ntatag_cancel_3261 == tt) {
+      cancel_3261 = t->t_value != 0;
+    }
   }
 
   orq->orq_agent    = agent;
@@ -7937,6 +7948,7 @@ nta_outgoing_t *outgoing_create(nta_agent_t *agent,
   orq->orq_user_via  = user_via != 0 && sip->sip_via;
   orq->orq_100rel    = invite_100rel;
   orq->orq_uas       = !stateless && agent->sa_is_a_uas;
+  orq->orq_cancel_3261 = cancel_3261;
 
   if (cc)
     orq->orq_cc = nta_compartment_ref(cc);
@@ -9351,9 +9363,9 @@ int outgoing_recv(nta_outgoing_t *_orq,
 
     if (status < 200) {
       outgoing_send(cancel, 0);
-      if (outgoing_complete(orq)){
+      if (!cancel->orq_cancel_3261 && outgoing_complete(orq)){
         msg_destroy(msg);
-	return 0;
+        return 0;
       }
     }
     else {
@@ -9415,8 +9427,10 @@ int outgoing_recv(nta_outgoing_t *_orq,
 	outgoing_ack(original, sip);
 
       if (!original->orq_completed) {
-	if (outgoing_complete(original))
-	  return 0;
+        if (outgoing_complete(original)) {
+          msg_destroy(msg);
+          return 0;
+        }
 
 	if (orq->orq_uas && sip && orq == original) {
 	  /*
