@@ -1123,6 +1123,33 @@ tag_typedef_t ntatag_merge_482 = BOOLTAG_TYPEDEF(merge_482);
  */
 tag_typedef_t ntatag_cancel_2543 = BOOLTAG_TYPEDEF(cancel_2543);
 
+/**@def NTATAG_CANCEL_3261(x)
+ *
+ * Follow @RFC3261 semantics with CANCEL (BC changes).
+ *
+ * By default, the nta follows "sofia-sip-style @RFC3261" semantics when
+ * CANCELing a request. The CANCEL does complete the transaction (and terminate
+ * when the transport is reliable and the agent is acting as proxy).
+ *
+ * If NTATAG_CANCEL_3261(1) is given, the transaction is canceled
+ * immediately internally but not completed nor terminated. Instead, the agent
+ * will wait until a response is received from the client or timeout.
+ *
+ * @par Used with
+ *    nta_outgoing_tcancel()
+ *
+ * @par Parameter type
+ *    boolean: true (non-zero or non-NULL pointer)
+ *          or false (zero or NULL pointer)
+ *
+ * @par Values
+ *    - true - do not immediately complete the transaction
+ *    - false - immediately complete the transaction (default
+ *              sofia-sip behavior)
+ *
+ */
+tag_typedef_t ntatag_cancel_3261 = BOOLTAG_TYPEDEF(cancel_3261);
+
 /**@def NTATAG_CANCEL_408(x)
  *
  * Do not send a CANCEL but just timeout the request.
