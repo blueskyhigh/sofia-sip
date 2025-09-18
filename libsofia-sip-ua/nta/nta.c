@@ -6730,8 +6730,7 @@ int incoming_reply(nta_incoming_t *irq, msg_t *msg, sip_t *sip)
   else if (msg_serialize(msg, (msg_pub_t *)sip) < 0)
     SU_DEBUG_1(("%s: sip_serialize() failed\n", __func__));
   else if (!(irq->irq_tport) &&
-	   !(tport_decref(&irq->irq_tport),
-	     irq->irq_tport = tpn ? tport_by_name(agent->sa_tports, tpn) : 0))
+	   !(irq->irq_tport = tpn ? tport_ref(tport_by_name(agent->sa_tports, tpn)) : 0))
     SU_DEBUG_1(("%s: no tport\n", __func__));
   else {
     int i, err = 0;
