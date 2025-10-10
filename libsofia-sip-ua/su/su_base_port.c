@@ -479,21 +479,22 @@ su_base_port_waiting(su_port_t *self)
 void
 su_base_port_delete_msgs(su_port_t *self)
 {
-  su_msg_t  *msg;
-  su_msg_t **next = &self->sup_head;
+  su_msg_t *msg;
+  su_msg_t *next = self->sup_head;
 
-  if (!*next)
+  if (!next)
     return;
 
   su_port_lock(self, "su_base_port_delete_msgs");
 
-  while (*next) {
-    msg = *next;
-    next = &msg->sum_next;
+  while (next) {
+    msg = next;
+    next = msg->sum_next;
     su_msg_destroy(&msg);
   }
 
-  self->sup_tail = next;
+  self->sup_tail = &self->sup_head;
+  self->sup_head = NULL;
 
   su_port_unlock(self, "su_base_port_delete_msgs");
 }
