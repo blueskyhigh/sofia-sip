@@ -506,6 +506,19 @@ int su_timer_is_running(su_timer_t const *t)
   return t && t->sut_running != 0;
 }
 
+/**
+ * @note BC Changes
+ * @param t pointer to a timer object
+ *
+ * @return The number of times this timer has been woken up.
+ */
+unsigned su_timer_woken(su_timer_t const *t)
+{
+  if (!t)
+    return 0;
+  return  t->sut_woken;
+}
+
 /**Return when the timer has been last expired.
  *
  * @param t pointer to a timer object
