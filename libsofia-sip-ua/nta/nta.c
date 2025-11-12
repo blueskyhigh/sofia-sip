@@ -8219,6 +8219,12 @@ outgoing_send(nta_outgoing_t *orq, int retransmit)
   tag_value_t value = 0;
   struct sigcomp_compartment *cc; cc = NULL;
 
+  if (orq->orq_callbacks.before_send) {
+    orq->orq_callbacks.before_send(orq, orq->orq_callbacks.before_send_magic);
+    orq->orq_callbacks.before_send = NULL;
+    orq->orq_callbacks.before_send_magic = NULL;
+  }
+
   /* tport can be NULL if we are just switching network */
   if (orq->orq_tport == NULL) {
     outgoing_tport_error(agent, orq, NULL, orq->orq_request, ENETRESET);
