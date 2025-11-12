@@ -947,10 +947,9 @@ int nua_base_client_request(nua_client_request_t *cr, msg_t *msg, sip_t *sip,
   cr->cr_seq = sip->sip_cseq->cs_seq; /* Save last sequence number */
 
   assert(cr->cr_orq == NULL);
-
+  const nta_outgoing_callbacks_t callbacks = {nua_client_orq_response, nua_client_request_ref(cr)};
   cr->cr_orq = nta_outgoing_mcreate(nh->nh_nua->nua_nta,
-				    nua_client_orq_response,
-				    nua_client_request_ref(cr),
+				    callbacks,
 				    NULL,
 				    msg,
 				    TAG_IF(proxy_is_set,

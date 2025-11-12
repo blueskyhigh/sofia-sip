@@ -57,6 +57,8 @@ typedef struct nta_agent_s      nta_agent_t;
 typedef struct nta_leg_s        nta_leg_t;
 /** NTA outgoing request */
 typedef struct nta_outgoing_s   nta_outgoing_t;
+/** NTA outgoing request callback functions */
+typedef struct nta_outgoing_callbacks_s  nta_outgoing_callbacks_t;
 /** NTA incoming request */
 typedef struct nta_incoming_s   nta_incoming_t;
 
@@ -385,8 +387,7 @@ typedef int nta_response_f(nta_outgoing_magic_t *magic,
 
 SOFIAPUBFUN
 nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
-				     nta_response_f *callback,
-				     nta_outgoing_magic_t *magic,
+				     nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     sip_method_t method,
 				     char const *method_name,
@@ -395,8 +396,7 @@ nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
 
 SOFIAPUBFUN
 nta_outgoing_t *nta_outgoing_mcreate(nta_agent_t *agent,
-				     nta_response_f *callback,
-				     nta_outgoing_magic_t *magic,
+				     nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     msg_t *msg,
 				     tag_type_t tag, tag_value_t value, ...);
@@ -455,6 +455,15 @@ nta_outgoing_t *nta_outgoing_find(nta_agent_t const *sa,
 				  sip_via_t const *v);
 
 SOFIAPUBFUN int nta_tport_keepalive(nta_outgoing_t *orq);
+
+struct nta_outgoing_callbacks_s {
+  nta_response_f       *response;
+  nta_outgoing_magic_t *response_magic;
+
+  // BC Changes
+  nta_outgoing_deinit_function *custom_deinit;
+  nta_outgoing_magic_t         *custom_deinit_magic;
+};
 
 /* ----------------------------------------------------------------------
  * 8) Reliable provisional responses (100rel)

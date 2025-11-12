@@ -482,8 +482,7 @@ struct nta_outgoing_s
 {
   hash_value_t          orq_hash;    /**< Hash value */
   nta_agent_t          *orq_agent;
-  nta_response_f       *orq_callback;
-  nta_outgoing_magic_t *orq_magic;
+  nta_outgoing_callbacks_t orq_callbacks;
 
   /* Timeout/state queue */
   nta_outgoing_t      **orq_prev;
@@ -572,10 +571,6 @@ struct nta_outgoing_s
   nta_outgoing_t       *orq_forks;	/**< Tagged transactions */
   uint32_t              orq_rseq;       /**< Latest incoming rseq */
   int                   orq_pending;    /**< Request is pending in tport */
-
-  // On deninit function and magic. Added for BC.
-  nta_outgoing_deinit_function *custom_deinit;
-  nta_outgoing_magic_t         *orq_magic_deinit;
 };
 
 /* ------------------------------------------------------------------------- */
@@ -731,8 +726,7 @@ static void reliable_timeout(nta_incoming_t *irq, int timeout);
 
 HTABLE_PROTOS_WITH(outgoing_htable, oht, nta_outgoing_t, size_t, hash_value_t);
 static nta_outgoing_t *outgoing_create(nta_agent_t *agent,
-				       nta_response_f *callback,
-				       nta_outgoing_magic_t *magic,
+				       nta_outgoing_callbacks_t callbacks,
 				       url_string_t const *route_url,
 				       tp_name_t const *tpn,
 				       msg_t *msg,
@@ -3549,8 +3543,9 @@ int nta_msg_tsend(nta_agent_t *agent, msg_t *msg, url_string_t const *u,
     }
   }
   else {
+    const nta_outgoing_callbacks_t empty = {};
     /* Send request */
-    if (outgoing_create(agent, NULL, NULL, u, NULL, msg,
+    if (outgoing_create(agent, empty, u, NULL, msg,
 			NTATAG_STATELESS(1),
 			ta_tags(ta))){
 	  /* a stateless outgoing was created and took ownership of the message*/
@@ -3871,7 +3866,8 @@ int nta_msg_ackbye(nta_agent_t *agent, msg_t *msg)
   else
     msg_header_insert(amsg, (msg_pub_t *)asip, (msg_header_t *)mf);
 
-  if (!(ack = nta_outgoing_mcreate(agent, NULL, NULL, NULL, amsg,
+  const nta_outgoing_callbacks_t empty = {};
+  if (!(ack = nta_outgoing_mcreate(agent, empty, NULL, amsg,
 				   NTATAG_ACK_BRANCH(sip->sip_via->v_branch),
 				   NTATAG_STATELESS(1),
 				   TAG_END())))
@@ -3895,7 +3891,7 @@ int nta_msg_ackbye(nta_agent_t *agent, msg_t *msg)
   else
     msg_header_insert(bmsg, (msg_pub_t *)bsip, (msg_header_t *)rq);
 
-  if (!(bye = nta_outgoing_mcreate(agent, NULL, NULL, NULL, bmsg,
+  if (!(bye = nta_outgoing_mcreate(agent, empty, NULL, bmsg,
 				   NTATAG_STATELESS(1),
 				   TAG_END())))
     goto err;
@@ -7306,8 +7302,8 @@ nta_outgoing_t *nta_outgoing_default(nta_agent_t *agent,
     return NULL;
 
   orq->orq_agent     = agent;
-  orq->orq_callback  = callback;
-  orq->orq_magic     = magic;
+  orq->orq_callbacks.response = callback;
+  orq->orq_callbacks.response_magic = magic;
   orq->orq_method    = sip_method_invalid;
   orq->orq_method_name = "*";
   orq->orq_default   = 1;
@@ -7329,8 +7325,7 @@ nta_outgoing_t *nta_outgoing_default(nta_agent_t *agent,
  * function.
  *
  * @param leg         call leg object
- * @param callback    callback function (may be @c NULL)
- * @param magic       application context pointer
+ * @param callbacks   set of customizable callback functions
  * @param route_url   optional URL used to route transaction requests
  * @param method      method type
  * @param name        method name
@@ -7357,8 +7352,7 @@ nta_outgoing_t *nta_outgoing_default(nta_agent_t *agent,
  * SIP tags after SIPTAG_END() are ignored, however.
  */
 nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
-				     nta_response_f *callback,
-				     nta_outgoing_magic_t *magic,
+				     nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     sip_method_t method,
 				     char const *name,
@@ -7400,8 +7394,7 @@ nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
   else if (nta_msg_request_complete(msg, leg, method, name, request_uri) < 0)
     ;
   else
-    orq = outgoing_create(agent, callback, magic, route_url, NULL, msg,
-			  ta_tags(ta));
+    orq = outgoing_create(agent, callbacks, route_url, NULL, msg, ta_tags(ta));
 
   ta_end(ta);
 
@@ -7424,8 +7417,7 @@ nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
  * function.
  *
  * @param agent       NTA agent object
- * @param callback    callback function (may be @c NULL)
- * @param magic       application context pointer
+ * @param callbacks   set of customizable callback functions
  * @param route_url   optional URL used to route transaction requests
  * @param msg         request message
  * @param tag, value, ... tagged parameter list
@@ -7453,8 +7445,7 @@ nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
  * SIP tags after SIPTAG_END() are ignored, however.
  */
 nta_outgoing_t *nta_outgoing_mcreate(nta_agent_t *agent,
-				     nta_response_f *callback,
-				     nta_outgoing_magic_t *magic,
+                                     nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     msg_t *msg,
 				     tag_type_t tag, tag_value_t value, ...)
@@ -7469,8 +7460,7 @@ nta_outgoing_t *nta_outgoing_mcreate(nta_agent_t *agent,
     ta_list ta;
     ta_start(ta, tag, value);
     if (sip_add_tl(msg, sip_object(msg), ta_tags(ta)) >= 0)
-      orq = outgoing_create(agent, callback, magic, route_url, NULL, msg,
-			    ta_tags(ta));
+      orq = outgoing_create(agent, callbacks, route_url, NULL, msg, ta_tags(ta));
     ta_end(ta);
   }
 
@@ -7589,7 +7579,8 @@ nta_outgoing_t *nta_outgoing_tcancel(nta_outgoing_t *orq,
     if (cancel_2543)		/* Follow RFC 2543 semantics for CANCEL */
       delay_sending = 0;
 
-    cancel = outgoing_create(orq->orq_agent, callback, magic,
+    const nta_outgoing_callbacks_t callbacks = {callback, magic};
+    cancel = outgoing_create(orq->orq_agent, callbacks,
 			     NULL, orq->orq_tpn, msg,
 			     NTATAG_BRANCH_KEY(orq->orq_branch),
 			     NTATAG_DELAY_SENDING(delay_sending),
@@ -7629,8 +7620,8 @@ nta_outgoing_bind(nta_outgoing_t *orq,
   if (orq && !orq->orq_destroyed) {
     if (callback == NULL)
       callback = outgoing_default_cb;
-    orq->orq_callback = callback;
-    orq->orq_magic = magic;
+    orq->orq_callbacks.response = callback;
+    orq->orq_callbacks.response_magic = magic;
     return 0;
   }
   return -1;
@@ -7651,10 +7642,10 @@ nta_outgoing_magic_t *
 nta_outgoing_magic(nta_outgoing_t const *orq,
 		   nta_response_f *callback)
 {
-  if (orq && (callback == NULL || callback == orq->orq_callback))
-    return orq->orq_magic;
-  else
-    return NULL;
+  if (orq && (!callback || callback == orq->orq_callbacks.response))
+    return orq->orq_callbacks.response_magic;
+
+  return NULL;
 }
 
 
@@ -7679,18 +7670,18 @@ void nta_outgoing_destroy(nta_outgoing_t *orq)
   outgoing_destroy(orq);
 }
 
-void nta_outgoing_add_custom_deinit(nta_outgoing_t               *orq,
+void nta_outgoing_add_custom_deinit(nta_outgoing_t *orq,
 				    nta_outgoing_deinit_function *deinit,
-				    nta_outgoing_magic_t         *magic) {
-  SU_DEBUG_9(("nta: outgoing_add_custom_deinit(%p)\n", (void *)orq));
-  orq->custom_deinit = deinit;
-  orq->orq_magic_deinit = magic;
+				    nta_outgoing_magic_t *magic) {
+  SU_DEBUG_9(("nta: %s(%p)\n", __func__, (void *)orq));
+  orq->orq_callbacks.custom_deinit = deinit;
+  orq->orq_callbacks.custom_deinit_magic = magic;
 }
 
 void nta_outgoing_remove_custom_deinit(nta_outgoing_t *orq) {
-  SU_DEBUG_9(("nta: outgoing_remove_custom_deinit(%p)\n", (void *)orq));
-  orq->custom_deinit = NULL;
-  orq->orq_magic_deinit = NULL;
+  SU_DEBUG_9(("nta: %s(%p)\n", __func__, (void *)orq));
+  orq->orq_callbacks.custom_deinit = NULL;
+  orq->orq_callbacks.custom_deinit_magic = NULL;
 }
 
 /** Return the request URI */
@@ -7796,8 +7787,7 @@ msg_t *nta_outgoing_getrequest(nta_outgoing_t *orq)
  * function.
  *
  * @param agent       nta agent object
- * @param callback    callback function (may be @c NULL)
- * @param magic       application context pointer
+ * @param callbacks   set of customizable callback functions
  * @param route_url   optional URL used to route transaction requests
  * @param msg         request message
  * @param tpn         (optional) transport name
@@ -7820,8 +7810,7 @@ msg_t *nta_outgoing_getrequest(nta_outgoing_t *orq)
  * nta_outgoing_tcreate(), nta_outgoing_tcancel(), nta_outgoing_destroy().
  */
 nta_outgoing_t *outgoing_create(nta_agent_t *agent,
-				nta_response_f *callback,
-				nta_outgoing_magic_t *magic,
+				nta_outgoing_callbacks_t callbacks,
 				url_string_t const *route_url,
 				tp_name_t const *tpn,
 				msg_t *msg,
@@ -7858,8 +7847,8 @@ nta_outgoing_t *outgoing_create(nta_agent_t *agent,
     res_order = nta_res_ip6_only;
 #endif
 
-  if (!callback)
-    callback = outgoing_default_cb;
+  if (!callbacks.response)
+    callbacks.response = outgoing_default_cb;
   if (!route_url)
     route_url = (url_string_t *)agent->sa_default_proxy;
 
@@ -7929,8 +7918,7 @@ nta_outgoing_t *outgoing_create(nta_agent_t *agent,
   }
 
   orq->orq_agent    = agent;
-  orq->orq_callback = callback;
-  orq->orq_magic    = magic;
+  orq->orq_callbacks = callbacks;
   orq->orq_method   = sip->sip_request->rq_method;
   orq->orq_method_name = sip->sip_request->rq_method_name;
   orq->orq_cseq     = sip->sip_cseq;
@@ -8105,7 +8093,7 @@ nta_outgoing_t *outgoing_create(nta_agent_t *agent,
 
   if (stateless &&
       orq->orq_status >= 200 &&
-      callback == outgoing_default_cb) {
+      callbacks.response == outgoing_default_cb) {
     void *retval;
 
     if (orq->orq_status < 300)
@@ -8737,8 +8725,8 @@ void outgoing_free(nta_outgoing_t *orq)
 {
   SU_DEBUG_9(("nta: outgoing_free(%p)\n", (void *)orq));
   assert(orq->orq_forks == NULL && orq->orq_forking == NULL);
-  if (orq->custom_deinit) {
-    orq->custom_deinit(orq, orq->orq_magic_deinit);
+  if (orq->orq_callbacks.custom_deinit) {
+    orq->orq_callbacks.custom_deinit(orq, orq->orq_callbacks.custom_deinit_magic);
     nta_outgoing_remove_custom_deinit(orq);
   }
   outgoing_cut_off(orq);
@@ -8856,8 +8844,8 @@ void outgoing_destroy(nta_outgoing_t *orq)
   }
 
   orq->orq_destroyed = 1;
-  orq->orq_callback = outgoing_default_cb;
-  orq->orq_magic = NULL;
+  orq->orq_callbacks.response = outgoing_default_cb;
+  orq->orq_callbacks.response_magic = NULL;
 }
 
 /** @internal Outgoing transaction timer routine.
@@ -9537,7 +9525,7 @@ int outgoing_recv(nta_outgoing_t *_orq,
     msg_destroy(orq->orq_response);
   orq->orq_response = msg;
   /* Call callback */
-  orq->orq_callback(orq->orq_magic, orq, sip);
+  orq->orq_callbacks.response(orq->orq_callbacks.response_magic, orq, sip);
   return 0;
 }
 
@@ -9550,7 +9538,7 @@ static void outgoing_default_recv(nta_outgoing_t *orq,
 
   orq->orq_status = status;
   orq->orq_response = msg;
-  orq->orq_callback(orq->orq_magic, orq, sip);
+  orq->orq_callbacks.response(orq->orq_callbacks.response_magic, orq, sip);
   orq->orq_response = NULL;
   orq->orq_status = 0;
   msg_destroy(msg);
@@ -9671,7 +9659,8 @@ void outgoing_ack(nta_outgoing_t *orq, sip_t *sip)
   if (!ackmsg)
     return;
 
-  if (!outgoing_create(orq->orq_agent, NULL, NULL,
+  const nta_outgoing_callbacks_t empty = {};
+  if (!outgoing_create(orq->orq_agent, empty,
 		      NULL, orq->orq_tpn, ackmsg,
 		      NTATAG_BRANCH_KEY(sip->sip_via->v_branch),
 		      NTATAG_USER_VIA(1),
@@ -9816,7 +9805,7 @@ int outgoing_reply(nta_outgoing_t *orq, int status, char const *phrase,
 
   /* Create response message, if needed */
   if (!orq->orq_stateless &&
-      !(orq->orq_callback == outgoing_default_cb) &&
+      !(orq->orq_callbacks.response == outgoing_default_cb) &&
       !(status == 408 &&
 	orq->orq_method != sip_method_invite &&
 	!orq->orq_agent->sa_timeout_408)) {
@@ -9852,7 +9841,7 @@ int outgoing_reply(nta_outgoing_t *orq, int status, char const *phrase,
     outgoing_recv(orq, status, msg, sip);
     return 0;
   }
-  else if (orq->orq_stateless && orq->orq_callback == outgoing_default_cb) {
+  if (orq->orq_stateless && orq->orq_callbacks.response == outgoing_default_cb) {
     /* Xyzzy */
     orq->orq_status = status;
     outgoing_complete(orq);
@@ -11578,8 +11567,8 @@ nta_outgoing_t *nta_outgoing_tagged(nta_outgoing_t *orq,
 
   tagged->orq_hash = orq->orq_hash;
   tagged->orq_agent = orq->orq_agent;
-  tagged->orq_callback = callback;
-  tagged->orq_magic = magic;
+  tagged->orq_callbacks.response = callback;
+  tagged->orq_callbacks.response_magic = magic;
 
   tagged->orq_method = orq->orq_method;
   tagged->orq_method_name = orq->orq_method_name;
@@ -11778,9 +11767,10 @@ nta_outgoing_t *nta_outgoing_prack(nta_leg_t *leg,
 				    SIP_METHOD_PRACK,
 				    (url_string_t *)oorq->orq_url) < 0)
     ;
-  else
-    orq = outgoing_create(leg->leg_agent, callback, magic,
-			  route_url, NULL, msg, ta_tags(ta));
+  else {
+    const nta_outgoing_callbacks_t callbacks = {callback, magic};
+    orq = outgoing_create(leg->leg_agent, callbacks, route_url, NULL, msg, ta_tags(ta));
+  }
 
   ta_end(ta);
 
