@@ -10146,6 +10146,9 @@ static void outgoing_query_results(nta_outgoing_t *orq,
 				   char *results[],
 				   size_t rlen);
 
+static void outgoing_unbind_current_a_aaaa_query(nta_outgoing_t *orq,
+                                                 struct sipdns_query *sq);
+
 
 #define SIPDNS_503_ERROR 503, "DNS Error"
 
@@ -10918,6 +10921,7 @@ int outgoing_query_aaaa(nta_outgoing_t *orq, struct sipdns_query *sq)
 
   if (answers) {
     outgoing_answer_aaaa(orq, NULL, answers);
+    outgoing_unbind_current_a_aaaa_query(orq, sq);
     return 0;
   }
 
@@ -11001,6 +11005,7 @@ int outgoing_query_a(nta_outgoing_t *orq, struct sipdns_query *sq)
 
   if (answers) {
     outgoing_answer_a(orq, NULL, answers);
+    outgoing_unbind_current_a_aaaa_query(orq, sq);
     return 0;
   }
 
@@ -11118,6 +11123,24 @@ outgoing_query_results(nta_outgoing_t *orq,
     outgoing_prepare_send(orq);
   } else {
     outgoing_resolve_next(orq);
+  }
+}
+
+/** Unbind currently running 'AAAA' or 'A' DNS query (detach response callback
+ * and context) */
+void outgoing_unbind_current_a_aaaa_query(nta_outgoing_t *orq,
+                                          struct sipdns_query *sq) {
+  struct sipdns_resolver *sr = orq->orq_resolver;
+  // If this pointer is not NULL, it means that at least two DNS queries are
+  // concurrently running. Sofia-sip DNS resolver is not designed for this
+  // case. So by unbinding the current query, we prevent from processing the
+  // upcoming response that would probably lead to a crash.
+  if (sr->sr_query != NULL) {
+    sres_query_bind(sr->sr_query, NULL, NULL);
+    SU_DEBUG_5(("nta: stopped concurrent query (%p) as results were found"
+                " in cache for \"%s\" query (%p) \"%s\" \n",
+                (void*) sr->sr_query, orq->orq_tpn->tpn_host,
+                (void *)sq, sq->sq_domain));
   }
 }
 
