@@ -762,7 +762,7 @@ void s2_sip_setup(char const *hostname,
 
   memset(tpn, 0, (sizeof tpn));
   tpn->tpn_proto = "*";
-  tpn->tpn_host = "*";
+  tpn->tpn_host = "0.0.0.0";
   tpn->tpn_port = "*";
 
   if (protocols == NULL)
