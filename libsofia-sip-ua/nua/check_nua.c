@@ -418,6 +418,7 @@ nua_t *s2_nua_setup(char const *label,
 	       s2_nua_callback,
 	       s2,
 	       SIPTAG_FROM_STR("Alice <sip:alice@example.org>"),
+		 NUTAG_URL((url_string_t*)"sip:0.0.0.0:5060"),
 	       /* NUTAG_PROXY((url_string_t *)s2sip->contact->m_url), */
 	       /* Use internal DNS server */
 	       NUTAG_PROXY("sip:example.org"),
