@@ -188,7 +188,7 @@ int tport_is_master(tport_t const *self)
 int tport_is_primary(tport_t const *self)
 {
   return
-    self &&
+    self && self->tp_pri &&
     self->tp_pri->pri_primary == self;
 }
 
@@ -1243,7 +1243,8 @@ tport_primary_launch_reaper(tport_primary_t *self)
 /** Create a new reference to a transport object. */
 tport_t *tport_ref(tport_t *tp)
 {
-  return (tport_t *)su_home_ref(tp->tp_home);
+  if (!tp) return NULL;
+  return su_home_ref(tp->tp_home);
 }
 
 static void _tport_unref(tport_t *tp)
@@ -4751,13 +4752,15 @@ tport_t *tport_next(tport_t const *self)
 {
   if (self == NULL)
     return NULL;
-  else if (tport_is_master(self))
+  if (tport_is_master(self))
     return ((tport_master_t *)self)->mr_primaries->pri_primary;
 
-  else if (tport_is_primary(self))
+  if (tport_is_primary(self) && ((tport_primary_t const *)self)->pri_next)
     return ((tport_primary_t *)self)->pri_next->pri_primary;
-  else
-    return tprb_succ(self);
+  if (tport_is_primary(self))
+    return NULL;
+
+  return tprb_succ(self);
 }
 
 /** Get secondary transports. */

@@ -256,7 +256,7 @@ static int tport_tls_init_master(tport_primary_t *pri,
   if (path || ti.tlsMode == 1) {
     struct stat statbuf;
     int         reg = 0;
-    if (stat(path, &statbuf) == 0) {
+    if (path && stat(path, &statbuf) == 0) {
       reg = S_ISREG(statbuf.st_mode);
     }
     ti.keystore = NULL;

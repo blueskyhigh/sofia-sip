@@ -95,7 +95,7 @@ static void msg_destructor(void *_msg)
  */
 void msg_unref(msg_t *msg)
 {
-  if( su_home_unref(msg->m_home) ){
+  if( msg && su_home_unref(msg->m_home) ){
     if( msg_destroy_cb != NULL )
       msg_destroy_cb(msg);
   }

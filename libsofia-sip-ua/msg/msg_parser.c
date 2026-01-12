@@ -327,7 +327,7 @@ void *msg_buf_move(msg_t *dst, msg_t const *src)
  * @param[in]  msg     message object
  * @param[out] vec     I/O vector
  * @param[in]  veclen  available length of @a vec
- * @param[in]  n       number of possibly available bytes 
+ * @param[in]  n       number of possibly available bytes
  * @param[in]  exact   true if data ends at message boundary
  *
  * @return
@@ -2024,7 +2024,8 @@ int msg_serialize(msg_t *msg, msg_pub_t *pub)
   *ptail = tail;
 
   /* Payload comes after separator but before multipart */
-  if (ptail != &(*separator)->sh_prev)
+  if (separator && *separator && &(*separator)->sh_common[0]
+    && ptail != &(*separator)->sh_prev)
     ;
   else if (*payload && !msg_header_is_removed(*payload))
     ptail = &(*payload)->sh_prev;
@@ -3025,7 +3026,7 @@ int msg_header_remove(msg_t *msg, msg_pub_t *pub, msg_header_t *h)
 int msg_header_remove_all(msg_t *msg, msg_pub_t *pub, msg_header_t *h)
 {
   msg_header_t **hh, **hh0;
-  void const *data;
+  void const *data = NULL;
 
   if (msg == NULL || h == NULL || h == MSG_HEADER_NONE ||
       h->sh_class == NULL)
@@ -3037,7 +3038,9 @@ int msg_header_remove_all(msg_t *msg, msg_pub_t *pub, msg_header_t *h)
   if (!hh0)
     return -1;
 
-  data = (char *)h->sh_data + h->sh_len;
+  if (&h->sh_common[0] && h->sh_data) {
+    data = (char *)h->sh_data + h->sh_len;
+  }
 
   /* First, remove from public structure (msg_pub_t) */
   for (hh = hh0; *hh; hh = &(*hh)->sh_next) {

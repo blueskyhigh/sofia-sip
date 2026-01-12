@@ -864,8 +864,9 @@ tagi_t *t_null_filter(tagi_t *dst,
     if (dst) {
       dst->t_tag = NULL;
       dst->t_value = 0;
+      return dst + 1;
     }
-    return dst + 1;
+    return (tagi_t *)sizeof(tagi_t);
   }
   return dst;
 }

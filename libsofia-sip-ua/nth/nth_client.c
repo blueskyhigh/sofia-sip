@@ -356,16 +356,14 @@ int nth_engine_set_params(nth_engine_t * he,
 	      NTHTAG_STREAMING_REF(streaming),
 	      NTHTAG_PROXY_REF(proxy), TAG_END());
 
-  if (n > 0) {
-    if (proxy->us_url != he->he_default_proxy) {
-      url_t *copy = url_hdup(he->he_home, proxy->us_url);
+  if (n > 0 && proxy && proxy->us_url != he->he_default_proxy) {
+    url_t *copy = url_hdup(he->he_home, proxy->us_url);
 
-      if (proxy && !copy) {
-	n = -1;
-      } else {
-	su_free(he->he_home, (void *) he->he_default_proxy);
-	he->he_default_proxy = copy;
-      }
+    if (!copy) {
+      n = -1;
+    } else {
+      su_free(he->he_home, (void *)he->he_default_proxy);
+      he->he_default_proxy = copy;
     }
   }
 
