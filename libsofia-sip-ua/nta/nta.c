@@ -10625,7 +10625,8 @@ outgoing_naptr_tport(nta_outgoing_t *orq, sres_record_t *answers[])
   tport = sr->sr_tports[0], order = orders[0], pref = prefs[0];
 
   for (j = 1; sr->sr_tports[j]; j++) {
-    if (orders[j] <= order && prefs[j] < pref) {
+    /* Only check preferences if orders are equal as per RFC 2915 */
+    if (orders[j] < order || (orders[j] == order && prefs[j] < pref)) {
       tport = sr->sr_tports[j], order = orders[j], pref = prefs[j];
     }
   }
