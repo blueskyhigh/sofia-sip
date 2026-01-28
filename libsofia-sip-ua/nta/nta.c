@@ -1907,6 +1907,7 @@ int nta_agent_get_stats(nta_agent_t *agent,
 	       NTATAG_S_IRQ_HASH_USED(agent->sa_incoming->iht_used),
 	       NTATAG_S_ORQ_HASH_USED(agent->sa_outgoing->oht_used),
 	       NTATAG_S_LEG_HASH_USED(agent->sa_dialogs->lht_used),
+	       NTATAG_S_ORQ_Q_TERM_LEN(agent->sa_out.terminated->q_length),
 	       NTATAG_S_RECV_MSG(agent->sa_stats->as_recv_msg),
 	       NTATAG_S_RECV_REQUEST(agent->sa_stats->as_recv_request),
 	       NTATAG_S_RECV_RESPONSE(agent->sa_stats->as_recv_response),
@@ -7523,7 +7524,6 @@ nta_outgoing_t *nta_outgoing_tcancel(nta_outgoing_t *orq,
 				     tag_type_t tag, tag_value_t value, ...)
 {
   msg_t *msg;
-  int cancel_2543, cancel_408, cancel_3261;
   ta_list ta;
   int delay_sending;
 
@@ -7561,8 +7561,9 @@ nta_outgoing_t *nta_outgoing_tcancel(nta_outgoing_t *orq,
   }
 #endif
 
-  cancel_408 = 0;		/* Don't really CANCEL, this is timeout. */
-  cancel_2543 = orq->orq_agent->sa_cancel_2543;
+  int cancel_408 = 0; /* Don't really CANCEL, this is a timeout. */
+  int cancel_2543 = orq->orq_agent->sa_cancel_2543;
+  int cancel_3261 = 0;
   /* CANCEL may be sent only after a provisional response has been received. */
   delay_sending = orq->orq_status < 100;
 
