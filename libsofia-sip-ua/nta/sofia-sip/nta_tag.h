@@ -444,6 +444,12 @@ NTA_DLL extern tag_typedef_t ntatag_s_leg_hash_used;
 NTA_DLL extern tag_typedef_t ntatag_s_leg_hash_used_ref;
 #define NTATAG_S_LEG_HASH_USED_REF(x) ntatag_s_leg_hash_used_ref, tag_usize_vr(&(x))
 
+NTA_DLL extern tag_typedef_t ntatag_s_orq_q_term_len;
+#define NTATAG_S_ORQ_Q_TERM_LEN(x) ntatag_s_orq_q_term_len, tag_usize_v(x)
+
+NTA_DLL extern tag_typedef_t ntatag_s_orq_q_term_len_ref;
+#define NTATAG_S_ORQ_Q_TERM_LEN_REF(x) ntatag_s_orq_q_term_len_ref, tag_usize_vr(&(x))
+
 NTA_DLL extern tag_typedef_t ntatag_s_recv_msg;
 #define NTATAG_S_RECV_MSG(x) ntatag_s_recv_msg, tag_usize_v(x)
 

@@ -1601,6 +1601,15 @@ tag_typedef_t ntatag_s_orq_hash_used =    USIZETAG_TYPEDEF(s_orq_hash_used);
  */
 tag_typedef_t ntatag_s_leg_hash_used =    USIZETAG_TYPEDEF(s_leg_hash_used);
 
+/**@def NTATAG_S_ORQ_Q_TERM_LEN(x) - BC Changes
+ *
+ * Get the length of the outgoing transactions queue called "terminated".
+ *
+ * @sa nta_agent_get_stats(), NTATAG_S_ORQ_Q_TERM_LEN(),
+ * NTATAG_S_ORQ_Q_TERM_LEN_REF()
+ */
+tag_typedef_t ntatag_s_orq_q_term_len = USIZETAG_TYPEDEF(s_orq_q_term_len);
+
 /**@def NTATAG_S_RECV_MSG_REF(x)
  *
  * Get number of SIP messages received.
