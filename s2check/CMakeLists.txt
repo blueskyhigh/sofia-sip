@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -22,18 +22,18 @@
 
 
 add_library(s2 STATIC
-    EXCLUDE_FROM_ALL
-    exit77.c
-    s2base.c
-    s2dns.c
-    s2_localinfo.c
-    s2sip.c
-    s2tcase.c
-    s2time.c
+	EXCLUDE_FROM_ALL
+	exit77.c
+	s2base.c
+	s2dns.c
+	s2_localinfo.c
+	s2sip.c
+	s2tcase.c
+	s2time.c
 )
 target_include_directories(s2
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 )
 target_link_libraries(s2
-    PUBLIC bnf http msg sip sresolv su tport url Check
+	PUBLIC bnf http msg sip sresolv su tport url Check
 )

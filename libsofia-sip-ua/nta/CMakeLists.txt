@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -33,26 +33,26 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(nta OBJECT
-    nta.c
-    nta_check.c
-    nta_tag.c
-    nta_tag_ref.c
-    sl_read_payload.c
-    sl_utils_log.c
-    sl_utils_print.c
+	nta.c
+	nta_check.c
+	nta_tag.c
+	nta_tag_ref.c
+	sl_read_payload.c
+	sl_utils_log.c
+	sl_utils_print.c
 )
 target_compile_options(nta PRIVATE -fPIC)
 target_include_directories(nta
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:features,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:sresolv,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:tport,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:features,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:sresolv,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:tport,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 add_dependencies(nta msg sip)
 
@@ -66,8 +66,8 @@ if(BUILD_TESTING)
 		test_nta
 	)
 	foreach(tester ${TESTERS})
-	    add_executable(${tester} ${tester}.c)
-	    target_link_libraries(${tester} PRIVATE bnf http features msg nta s2 sip sresolv stun su tport url)
+		add_executable(${tester} ${tester}.c)
+		target_link_libraries(${tester} PRIVATE bnf http features msg nta s2 sip sresolv stun su tport url)
 		configure_file("run_${tester}" "run_${tester}" COPYONLY)
 		add_test(NAME ${tester} COMMAND "env" "srcdir=${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/run_${tester}")
 	endforeach(tester)

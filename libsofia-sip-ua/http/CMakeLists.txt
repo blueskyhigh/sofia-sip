@@ -22,27 +22,27 @@
 
 
 sofia_configure_file(sofia-sip/http_protos.h.in
-    sofia-sip/http_protos.h
-    sofia-sip/http.h PR
-    module=http
+	sofia-sip/http_protos.h
+	sofia-sip/http.h PR
+	module=http
 )
 
 sofia_configure_file(sofia-sip/http_tag.h.in
-    sofia-sip/http_tag.h
-    sofia-sip/http.h PR
-    module=http
+	sofia-sip/http_tag.h
+	sofia-sip/http.h PR
+	module=http
 )
 
 sofia_configure_file(http_tag.c.in
-    http_tag.c
-    sofia-sip/http.h PR
-    module=http
+	http_tag.c
+	sofia-sip/http.h PR
+	module=http
 )
 
 sofia_configure_file(http_parser_table.c.in
-    http_parser_table.c
-    sofia-sip/http.h PT
-    module=http MC_HASH_SIZE=127
+	http_parser_table.c
+	sofia-sip/http.h PT
+	module=http MC_HASH_SIZE=127
 )
 
 sofia_add_tag_awk_command(${CMAKE_CURRENT_BINARY_DIR}/http_tag.c http_tag_ref.c)
@@ -60,26 +60,26 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(http OBJECT
-    http_basic.c
-    http_extra.c
-    http_header.c
-    http_inlined.c
-    http_parser.c
-    http_status.c
-    http_tag_class.c
-    ${CMAKE_CURRENT_BINARY_DIR}/http_parser_table.c
-    ${CMAKE_CURRENT_BINARY_DIR}/http_tag.c
-    ${CMAKE_CURRENT_BINARY_DIR}/http_tag_ref.c
-    ${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_protos.h
-    ${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_tag.h
+	http_basic.c
+	http_extra.c
+	http_header.c
+	http_inlined.c
+	http_parser.c
+	http_status.c
+	http_tag_class.c
+	${CMAKE_CURRENT_BINARY_DIR}/http_parser_table.c
+	${CMAKE_CURRENT_BINARY_DIR}/http_tag.c
+	${CMAKE_CURRENT_BINARY_DIR}/http_tag_ref.c
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_protos.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/http_tag.h
 )
 target_compile_options(http PRIVATE -fPIC)
 target_include_directories(http
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
-    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
+	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 add_dependencies(http msg)
 

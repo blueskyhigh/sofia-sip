@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -28,19 +28,19 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(sresolv OBJECT
-#     resolve_sip.c
-    sres_blocking.c
-    sres.c
-    sres_cache.c
-    sresolv.c
-    sres_sip.c
+#	resolve_sip.c
+	sres_blocking.c
+	sres.c
+	sres_cache.c
+	sresolv.c
+	sres_sip.c
 )
 target_compile_options(sresolv PRIVATE -fPIC)
 target_include_directories(sresolv
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
 if(BUILD_TESTING)

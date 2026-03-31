@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -32,12 +32,12 @@ macro(sofia_configure_file src dest base type)
 	get_filename_component(outputdir "${CMAKE_CURRENT_BINARY_DIR}/${dest}" DIRECTORY)
 	execute_process(COMMAND "${CMAKE_COMMAND}" -E make_directory "${outputdir}")
 
-    add_custom_command(OUTPUT ${dest}
-        COMMAND ${AWK_MSG_AWK} ${ARGN}
-        ${type}=${CMAKE_CURRENT_BINARY_DIR}/${dest} TEMPLATE=${src} ${base}
-        DEPENDS ${base} ${MSG_PARSER_AWK} ${src}
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    )
+	add_custom_command(OUTPUT ${dest}
+		COMMAND ${AWK_MSG_AWK} ${ARGN}
+		${type}=${CMAKE_CURRENT_BINARY_DIR}/${dest} TEMPLATE=${src} ${base}
+		DEPENDS ${base} ${MSG_PARSER_AWK} ${src}
+		WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+	)
 endmacro(sofia_configure_file)
 
 macro(sofia_add_tag_awk_command src dest)
@@ -45,12 +45,12 @@ macro(sofia_add_tag_awk_command src dest)
 	if(${ARGC} GREATER 2)
 		string(APPEND tag_dll_params " ${ARGV3}")
 	endif()
-    add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${dest}
-        COMMAND ${AWK} -f ${TAG_AWK} ${tag_dll_params} REF=${CMAKE_CURRENT_BINARY_DIR}/${dest} ${src}
-        DEPENDS ${TAG_AWK} ${src}
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    )
-    unset(tag_dll_params)
+	add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${dest}
+		COMMAND ${AWK} -f ${TAG_AWK} ${tag_dll_params} REF=${CMAKE_CURRENT_BINARY_DIR}/${dest} ${src}
+		DEPENDS ${TAG_AWK} ${src}
+		WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+	)
+	unset(tag_dll_params)
 endmacro(sofia_add_tag_awk_command)
 
 set(SOFIA_SIP_PUBLIC_HEADERS "")

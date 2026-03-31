@@ -53,46 +53,46 @@ check_c_source_compiles("
 	#include <sys/types.h>
 	#include <sys/socket.h>
 	#include <netinet/in.h>
-    	int main(void) {
-       		int one = 1;
-  		int s = 0;
-  		setsockopt(s, IPPROTO_IP, IP_MTU_DISCOVER, &one, sizeof(one));
+	int main(void) {
+		int one = 1;
+		int s = 0;
+		setsockopt(s, IPPROTO_IP, IP_MTU_DISCOVER, &one, sizeof(one));
 		return 0;
-    	}	"
+	}	"
 	HAVE_IP_MTU_DISCOVER	
 )
 check_c_source_compiles("
 	#include <sys/types.h>
 	#include <sys/socket.h>
-    	int main(void) {
-       		int one = 1;
-  		int s = 0;
-  		setsockopt(s, SOL_SOCKET, SO_RCVBUFFORCE, &one, sizeof(one));
+	int main(void) {
+		int one = 1;
+		int s = 0;
+		setsockopt(s, SOL_SOCKET, SO_RCVBUFFORCE, &one, sizeof(one));
 		return 0;
-    	}	"
+	}	"
 	HAVE_SO_RCVBUFFORCE
 )
 check_c_source_compiles("
 	#include <sys/types.h>
 	#include <sys/socket.h>
-    	int main(void) {
-       		int one = 1;
-  		int s = 0;
-  		setsockopt(s, SOL_SOCKET, SO_SNDBUFFORCE, &one, sizeof(one));
+	int main(void) {
+		int one = 1;
+		int s = 0;
+		setsockopt(s, SOL_SOCKET, SO_SNDBUFFORCE, &one, sizeof(one));
 		return 0;
-    	}	"
+	}	"
 	HAVE_SO_SNDBUFFORCE
 )
 check_c_source_compiles("
 	#include <sys/types.h>
 	#include <sys/socket.h>
 	#include <netinet/in.h>
-    	int main(void) {
-       		int one = 1;
-  		int s = 0;
-  		setsockopt(s, SOL_IP, IP_RECVERR, &one, sizeof(one));
+	int main(void) {
+		int one = 1;
+		int s = 0;
+		setsockopt(s, SOL_IP, IP_RECVERR, &one, sizeof(one));
 		return 0;
-    	}	"
+	}	"
 	HAVE_IP_RECVERR
 )
 
@@ -100,12 +100,12 @@ check_c_source_compiles("
 	#include <sys/types.h>
 	#include <sys/socket.h>
 	#include <netinet/in.h>
-    	int main(void) {
-       		int one = 1;
-  		int s = 0;
-  		setsockopt(s, SOL_IPV6, IPV6_RECVERR, &one, sizeof(one));
+	int main(void) {
+		int one = 1;
+		int s = 0;
+		setsockopt(s, SOL_IPV6, IPV6_RECVERR, &one, sizeof(one));
 		return 0;
-    	}	"
+	}	"
 	HAVE_IPV6_RECVERR
 )
 configure_file(config.h.cmake config.h)
@@ -113,11 +113,11 @@ configure_file(config.h.cmake config.h)
 find_program(GIT_EXECUTABLE git NAMES Git CMAKE_FIND_ROOT_PATH_BOTH)
 if(GIT_EXECUTABLE)
 	execute_process(
-			COMMAND "${GIT_EXECUTABLE}" "describe"
-			OUTPUT_VARIABLE PACKAGE_VERSION
-			OUTPUT_STRIP_TRAILING_WHITESPACE
-			RESULT_VARIABLE GIT_DESCRIBE_STATUS
-			WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+		COMMAND "${GIT_EXECUTABLE}" "describe"
+		OUTPUT_VARIABLE PACKAGE_VERSION
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		RESULT_VARIABLE GIT_DESCRIBE_STATUS
+		WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
 	)
 	if(GIT_DESCRIBE_STATUS EQUAL 0)
 		message(STATUS "Sofia-SIP version: ${PACKAGE_VERSION}")

@@ -1,6 +1,6 @@
 ############################################################################
 # CMakeLists.txt
-# Copyright (C) 2010-2021  Belledonne Communications, Grenoble France
+# Copyright (C) 2019 Belledonne Communications, Grenoble France
 #
 ############################################################################
 #
@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -30,20 +30,20 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(nea OBJECT
-    nea.c
-    nea_debug.c
-    nea_event.c
-    nea_server.c
-    nea_tag.c
-    ${CMAKE_CURRENT_BINARY_DIR}/nea_tag_ref.c
+	nea.c
+	nea_debug.c
+	nea_event.c
+	nea_server.c
+	nea_tag.c
+	${CMAKE_CURRENT_BINARY_DIR}/nea_tag_ref.c
 )
 target_compile_options(nea PRIVATE -fPIC)
 target_include_directories(nea
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PRIVATE $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 add_dependencies(nea msg sip)

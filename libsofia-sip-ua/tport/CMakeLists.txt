@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -33,34 +33,34 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(tport OBJECT
-    tport.c
-    tport_logging.c
-#     tport_rand.c
-#     tport_sigcomp.c
-    tport_stub_sigcomp.c
-    tport_stub_stun.c
-    tport_tag.c
-#     tport_threadpool.c
-    tport_tls.c
-    tport_type_connect.c
-    tport_type_sctp.c
-    tport_type_stun.c
-    tport_type_tcp.c
-    tport_type_tls.c
-    tport_type_udp.c
-    ${CMAKE_CURRENT_BINARY_DIR}/tport_tag_ref.c
+	tport.c
+	tport_logging.c
+#	tport_rand.c
+#	tport_sigcomp.c
+	tport_stub_sigcomp.c
+	tport_stub_stun.c
+	tport_tag.c
+#	tport_threadpool.c
+	tport_tls.c
+	tport_type_connect.c
+	tport_type_sctp.c
+	tport_type_stun.c
+	tport_type_tcp.c
+	tport_type_tls.c
+	tport_type_udp.c
+	${CMAKE_CURRENT_BINARY_DIR}/tport_tag_ref.c
 )
 target_compile_options(tport PRIVATE -fPIC)
 target_include_directories(tport
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:http,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:stun,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
-    ${OPENSSL_INCLUDE_DIR}
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:http,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:stun,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	${OPENSSL_INCLUDE_DIR}
 )
 target_link_libraries(tport PUBLIC OpenSSL::SSL stun)
 add_dependencies(tport http msg)

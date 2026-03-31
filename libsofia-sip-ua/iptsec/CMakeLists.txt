@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -35,32 +35,32 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(iptsec OBJECT
-    auth_client.c
-#     auth_client_ntlm.c
-    auth_common.c
-    auth_digest.c
-    auth_module.c
-    auth_module_http.c
-    auth_module_sip.c
-#     auth_ntlm.c
-    auth_plugin.c
-    auth_plugin_delayed.c
-#     auth_plugin_ntlm.c
-    auth_tag.c
-    iptsec_debug.c
-    ${CMAKE_CURRENT_BINARY_DIR}/auth_tag_ref.c
+	auth_client.c
+#	auth_client_ntlm.c
+	auth_common.c
+	auth_digest.c
+	auth_module.c
+	auth_module_http.c
+	auth_module_sip.c
+#	auth_ntlm.c
+	auth_plugin.c
+	auth_plugin_delayed.c
+#	auth_plugin_ntlm.c
+	auth_tag.c
+	iptsec_debug.c
+	${CMAKE_CURRENT_BINARY_DIR}/auth_tag_ref.c
 )
 target_compile_options(iptsec PRIVATE -fPIC)
 target_include_directories(iptsec
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:http,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:http,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 add_dependencies(iptsec http sip msg)
 

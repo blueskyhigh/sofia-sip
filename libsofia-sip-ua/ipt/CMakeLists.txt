@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -31,27 +31,27 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(ipt OBJECT
-    base64.c
-    rc4.c
-    token64.c
-    ucs2.c
-    ucs4.c
-    utf8.c
+	base64.c
+	rc4.c
+	token64.c
+	ucs2.c
+	ucs4.c
+	utf8.c
 )
 target_compile_options(ipt PRIVATE -fPIC)
 target_include_directories(ipt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	PRIVATE $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
 if(BUILD_TESTING)
 	set(TESTERS
-	    torture_base64
-	    utf8test
+		torture_base64
+		utf8test
 	)
 
 	foreach(tester ${TESTERS})
-	    add_executable(${tester} ${tester}.c)
-	    target_link_libraries(${tester} PRIVATE ipt su)
+		add_executable(${tester} ${tester}.c)
+		target_link_libraries(${tester} PRIVATE ipt su)
 		add_test(NAME ${tester} COMMAND ${tester})
 	endforeach(tester)
 endif()

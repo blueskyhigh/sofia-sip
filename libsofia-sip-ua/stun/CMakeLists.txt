@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -31,21 +31,21 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(stun OBJECT
-    stun.c
-#     stunc.c
-    stun_common.c
-    stun_dns.c
-    stun_mini.c
-    stun_tag.c
-    ${CMAKE_CURRENT_BINARY_DIR}/stun_tag_ref.c
+	stun.c
+	stunc.c
+	stun_common.c
+	stun_dns.c
+	stun_mini.c
+	stun_tag.c
+	${CMAKE_CURRENT_BINARY_DIR}/stun_tag_ref.c
 )
 target_compile_options(stun PRIVATE -fPIC)
 target_link_libraries(stun OpenSSL::SSL OpenSSL::Crypto sresolv)
 target_include_directories(stun
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:features,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:sresolv,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PRIVATE $<TARGET_PROPERTY:features,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:sresolv,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
 if (BUILD_TESTING AND BUILD_TESTING_TOOLS)

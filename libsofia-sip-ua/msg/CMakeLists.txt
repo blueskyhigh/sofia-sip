@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -22,24 +22,24 @@
 
 
 sofia_configure_file(sofia-sip/msg_protos.h.in sofia-sip/msg_protos.h sofia-sip/msg_mime.h PR
-    module=msg NO_FIRST=1 NO_MIDDLE=1
+	module=msg NO_FIRST=1 NO_MIDDLE=1
 )
 
 sofia_configure_file(sofia-sip/msg_mime_protos.h.in sofia-sip/msg_mime_protos.h sofia-sip/msg_mime.h PR
-    module=msg NO_FIRST=1 NO_LAST=1
+	module=msg NO_FIRST=1 NO_LAST=1
 )
 
 sofia_configure_file(msg_mime_table.c.in msg_mime_table.c sofia-sip/msg_mime.h PT
-    module=msg_multipart tprefix=msg
-    prefix=mp MC_HASH_SIZE=127 MC_SHORT_SIZE=26
+	module=msg_multipart tprefix=msg
+	prefix=mp MC_HASH_SIZE=127 MC_SHORT_SIZE=26
 )
 
 sofia_configure_file(test_protos.h.in test_protos.h test_class.h PR
-    module=msg_test NO_MIDDLE=1 NO_LAST=1
+	module=msg_test NO_MIDDLE=1 NO_LAST=1
 )
 
 sofia_configure_file(test_table.c.in test_table.c test_class.h PT
-    module=msg_test prefix=msg MC_HASH_SIZE=127 multipart=msg_multipart
+	module=msg_test prefix=msg MC_HASH_SIZE=127 multipart=msg_multipart
 )
 
 set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
@@ -60,43 +60,43 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(msg OBJECT
-    msg_auth.c
-    msg_basic.c
-    msg.c
-    msg_date.c
-    msg_generic.c
-    msg_header_copy.c
-    msg_header_make.c
-    msg_inlined.c
-    msg_mclass.c
-    msg_mime.c
-    msg_parser.c
-    msg_parser_util.c
-    msg_tag.c
-    ${CMAKE_CURRENT_BINARY_DIR}/msg_mime_table.c
-    ${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_mime_protos.h
-    ${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_protos.h
+	msg_auth.c
+	msg_basic.c
+	msg.c
+	msg_date.c
+	msg_generic.c
+	msg_header_copy.c
+	msg_header_make.c
+	msg_inlined.c
+	msg_mclass.c
+	msg_mime.c
+	msg_parser.c
+	msg_parser_util.c
+	msg_tag.c
+	${CMAKE_CURRENT_BINARY_DIR}/msg_mime_table.c
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_mime_protos.h
+	${CMAKE_CURRENT_BINARY_DIR}/sofia-sip/msg_protos.h
 )
 target_compile_options(msg PRIVATE -fPIC)
 target_include_directories(msg
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
-    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}
+	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
 if(BUILD_TESTING)
 	add_library(msg-test OBJECT
-	    test_class.c
-	    test_inlined.c
-	    ${CMAKE_CURRENT_BINARY_DIR}/test_protos.h
-	    ${CMAKE_CURRENT_BINARY_DIR}/test_table.c
+		test_class.c
+		test_inlined.c
+		${CMAKE_CURRENT_BINARY_DIR}/test_protos.h
+		${CMAKE_CURRENT_BINARY_DIR}/test_table.c
 	)
 	target_include_directories(msg-test
-	    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-	    $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-	    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-	    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+		PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+		$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
+		$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+		$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 	)
 
 	add_executable(test_msg test_msg.c)

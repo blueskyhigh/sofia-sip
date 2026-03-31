@@ -11,7 +11,7 @@
 #
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
@@ -30,43 +30,43 @@ set(SOFIA_SIP_PUBLIC_HEADERS ${SOFIA_SIP_PUBLIC_HEADERS}
 )
 
 add_library(nua OBJECT
-    nua.c
-    nua_client.c
-    nua_common.c
-    nua_dialog.c
-    nua_event_server.c
-    nua_extension.c
-    nua_message.c
-    nua_notifier.c
-    nua_options.c
-    nua_params.c
-    nua_publish.c
-    nua_register.c
-    nua_registrar.c
-    nua_server.c
-    nua_session.c
-    nua_stack.c
-    nua_subnotref.c
-    nua_tag.c
-    nua_tag_ref.c
-    outbound.c
+	nua.c
+	nua_client.c
+	nua_common.c
+	nua_dialog.c
+	nua_event_server.c
+	nua_extension.c
+	nua_message.c
+	nua_notifier.c
+	nua_options.c
+	nua_params.c
+	nua_publish.c
+	nua_register.c
+	nua_registrar.c
+	nua_server.c
+	nua_session.c
+	nua_stack.c
+	nua_subnotref.c
+	nua_tag.c
+	nua_tag_ref.c
+	outbound.c
 )
 target_compile_options(nua PRIVATE -fPIC)
 target_include_directories(nua
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:iptsec,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:nea,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+	PRIVATE $<TARGET_PROPERTY:bnf,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:ipt,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:iptsec,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:msg,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:nea,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:nta,INTERFACE_INCLUDE_DIRECTORIES>
 	$<TARGET_PROPERTY:stun,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:sdp,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:soa,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:tport,INTERFACE_INCLUDE_DIRECTORIES>
-    $<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:su,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:sdp,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:sip,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:soa,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:tport,INTERFACE_INCLUDE_DIRECTORIES>
+	$<TARGET_PROPERTY:url,INTERFACE_INCLUDE_DIRECTORIES>
 )
 add_dependencies(nua msg sip)
 
