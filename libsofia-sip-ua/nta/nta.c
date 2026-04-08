@@ -48,6 +48,7 @@
 
 #include "config.h"
 
+#include <sofia-sip/nta_tag.h>
 #include <sofia-sip/su_string.h>
 
 /** @internal SU message argument structure type */
@@ -9027,18 +9028,50 @@ size_t outgoing_timer_c(outgoing_queue_t *q,
       break;
 
     timeout++;
+    
+    // Process ORQ not in proceeding state.
+    if(orq->orq_status < 100 || orq->orq_status >= 200) {
+      SU_DEBUG_5(("nta: timer %s fired, %s %s (cseq = %u, status = %u)\n",
+                  timer, "timeout", orq->orq_method_name,
+                  orq->orq_cseq->cs_seq, orq->orq_status));
+      
+      // Only timeout ORQ that did not receive a final response.
+      if (!orq->orq_destroyed && orq->orq_status < 100)
+        outgoing_timeout(orq, now);
+      else
+        outgoing_complete(orq);
 
-    SU_DEBUG_5(("nta: timer %s fired, %s %s (%u)\n",
-		timer, "CANCEL and timeout",
-		orq->orq_method_name, orq->orq_cseq->cs_seq));
-    /*
-     * If the client transaction has received a provisional response, the
-     * proxy MUST generate a CANCEL request matching that transaction.
-     */
-    if (!orq->orq_destroyed) /*check if the transaction is already marked as destroyed, otherwise cancel has no effect*/
-      nta_outgoing_tcancel(orq, NULL, NULL, TAG_NULL());
-    else
-      outgoing_complete(orq); /*in that case simply mark the transaction as completed so that it will be freed.*/
+      continue;
+    }
+
+    // Process ORQ in proceeding state, but already canceled by CANCEL request.
+    if (orq->orq_canceled) {
+      SU_DEBUG_5(("nta: timer %s fired, %s %s (cseq = %u, status = %u)\n",
+                  timer, "timeout canceled transaction", orq->orq_method_name,
+                  orq->orq_cseq->cs_seq, orq->orq_status));
+
+      if (!orq->orq_destroyed)
+        outgoing_timeout(orq, now);
+      else
+        outgoing_complete(orq);
+
+      continue;
+    }
+
+    SU_DEBUG_5(("nta: timer %s fired, %s %s (cseq = %u, status = %u)\n",
+                timer, "CANCEL transaction", orq->orq_method_name,
+                orq->orq_cseq->cs_seq, orq->orq_status));
+
+    if (!orq->orq_destroyed) {
+      nta_outgoing_tcancel(orq, NULL, NULL, NTATAG_CANCEL_3261(1), TAG_END());
+      // Reset timer C so we can handle cases where no response is received
+      // on the ORQ.
+      outgoing_remove(orq);
+      outgoing_queue(q, orq);
+    }
+    else {
+      outgoing_complete(orq);
+    }
   }
 
   return timeout;
