@@ -407,14 +407,6 @@ SOFIAPUBFUN void
 nta_outgoing_add_custom_deinit(nta_outgoing_t *irq, nta_outgoing_deinit_function *deinit, nta_outgoing_magic_t *magic);
 SOFIAPUBFUN void nta_outgoing_remove_custom_deinit(nta_outgoing_t *irq);
 
-/**
- * @brief Execute specific tasks that require the destination to be fully
- * resolved (e.g., when the destination is a FQDN).
- * @note BC Changes
- */
-typedef void nta_outgoing_before_send_f(nta_outgoing_t *orq,
-                                        nta_outgoing_magic_t *magic);
-
 SOFIAPUBFUN
 nta_outgoing_t *nta_outgoing_default(nta_agent_t *agent,
 				     nta_response_f *callback,
@@ -471,10 +463,6 @@ struct nta_outgoing_callbacks_s {
   // BC Changes
   nta_outgoing_deinit_function *custom_deinit;
   nta_outgoing_magic_t         *custom_deinit_magic;
-
-  // BC Changes
-  nta_outgoing_before_send_f* before_send; // Set to NULL once executed.
-  nta_outgoing_magic_t* before_send_magic; // Set to NULL once executed.
 };
 
 /* ----------------------------------------------------------------------
