@@ -315,7 +315,7 @@ void nea_subnode_init(nea_subnode_t *sn, nea_sub_t *s, sip_time_t now)
  *
  * @param agent       pointer to an @b nta agent object
  * @param root        pointer to an @b root object
- *ï¿½@param url         url of the server to be created
+ * @param url         url of the server to be created
  * @param max_subs    maximum number of subscriptions
  * @param callback    authorization function,
  *                    or @c NULL if no authorization is required
@@ -2089,10 +2089,9 @@ int nea_sub_notify(nea_server_t *nes, nea_sub_t *s,
 
     n_evq = evq->evq_payload ? evq : evv->evv_primary->evv_head;
 
-    const nta_outgoing_callbacks_t callbacks = {callback, s};
     s->s_oreq =
       nta_outgoing_tcreate(s->s_leg,
-			   callbacks, NULL,
+			   callback, s, NULL,
 			   SIP_METHOD_NOTIFY, NULL,
 			   SIPTAG_SUBSCRIPTION_STATE(ss),
 			   SIPTAG_REQUIRE(ev->ev_require),

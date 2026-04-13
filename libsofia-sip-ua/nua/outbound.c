@@ -847,10 +847,11 @@ static int keepalive_options(outbound_t *ob)
   if (ob->ob_keepalive.auc[0])
     auc_authorization(ob->ob_keepalive.auc, req, (void *)sip,
 		      "OPTIONS", sip->sip_request->rq_url, sip->sip_payload);
-  const nta_outgoing_callbacks_t callbacks = {response_to_keepalive_options, ob};
+
   ob->ob_keepalive.orq =
     nta_outgoing_mcreate(ob->ob_nta,
-			 callbacks,
+			 response_to_keepalive_options,
+			 ob,
 			 NULL,
 			 req,
 			 TAG_IF(ob->ob_proxy_override,
@@ -1035,10 +1036,11 @@ static int keepalive_options_with_registration_probe(outbound_t *ob)
   if (ob->ob_keepalive.auc[0])
     auc_authorization(ob->ob_keepalive.auc, req, (void *)sip,
 		      "OPTIONS", request_uri, sip->sip_payload);
-  const nta_outgoing_callbacks_t callbacks = {response_to_keepalive_options, ob};
+
   ob->ob_keepalive.orq =
     nta_outgoing_mcreate(ob->ob_nta,
-			 callbacks,
+			 response_to_keepalive_options,
+			 ob,
 			 NULL,
 			 req,
 			 TAG_IF(ob->ob_proxy_override,
