@@ -198,7 +198,7 @@ nea_t *nea_create(nta_agent_t *agent,
       if (nea->nea_leg) {
 	nta_leg_tag(nea->nea_leg, NULL);
 	const nta_outgoing_callbacks_t callbacks = {response_to_subscribe, nea};
-	nea->nea_oreq = nta_outgoing_tcreate(nea->nea_leg,
+	nea->nea_oreq = nta_outgoing_tcreate_2(nea->nea_leg,
 					     callbacks,
 					     NULL,
 					     method, method_name,
@@ -267,7 +267,7 @@ int nea_update(nea_t *nea,
 
   /* nta_leg_tag(nea->nea_leg, NULL); */
   const nta_outgoing_callbacks_t callbacks = {response_to_subscribe, nea};
-  nea->nea_oreq = nta_outgoing_tcreate(nea->nea_leg,
+  nea->nea_oreq = nta_outgoing_tcreate_2(nea->nea_leg,
 				       callbacks,
 				       NULL,
 				       SIP_METHOD_SUBSCRIBE,
@@ -301,7 +301,7 @@ void nea_end(nea_t *nea)
   if (nea->nea_leg && nea->nea_deadline) {
     const nta_outgoing_callbacks_t callbacks = {response_to_unsubscribe, nea};
     nea->nea_oreq =
-      nta_outgoing_tcreate(nea->nea_leg,
+      nta_outgoing_tcreate_2(nea->nea_leg,
 			   callbacks,
 			   NULL,
 			   SIP_METHOD_SUBSCRIBE,
@@ -406,7 +406,7 @@ int response_to_subscribe(nea_t *nea,
 	  url = (url_string_t *)m->m_url, proxy = NULL;
 
 	nea->nea_oreq =
-	  nta_outgoing_tcreate(nea->nea_leg,
+	  nta_outgoing_tcreate_2(nea->nea_leg,
 			       callbacks,
 			       proxy,
 			       SIP_METHOD_SUBSCRIBE,
@@ -420,7 +420,7 @@ int response_to_subscribe(nea_t *nea,
       nea->nea_expires = sip_expires_format(nea->nea_home, "%u", value);
 
       nea->nea_oreq =
-	nta_outgoing_tcreate(nea->nea_leg,
+	nta_outgoing_tcreate_2(nea->nea_leg,
 			     callbacks,
 			     NULL,
 			     SIP_METHOD_SUBSCRIBE,
@@ -589,7 +589,7 @@ void nea_expires_renew(su_root_magic_t *magic,
 
   const nta_outgoing_callbacks_t callbacks = {response_to_subscribe, nea};
   nea->nea_oreq =
-    nta_outgoing_tcreate(nea->nea_leg,
+    nta_outgoing_tcreate_2(nea->nea_leg,
 			 callbacks,
 			 NULL,
 			 SIP_METHOD_SUBSCRIBE,

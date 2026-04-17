@@ -387,6 +387,16 @@ typedef int nta_response_f(nta_outgoing_magic_t *magic,
 
 SOFIAPUBFUN
 nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
+				     nta_response_f *callback,
+				     nta_outgoing_magic_t *magic,
+				     url_string_t const *route_url,
+				     sip_method_t method,
+				     char const *method_name,
+				     url_string_t const *request_uri,
+				     tag_type_t tag, tag_value_t value, ...);
+
+SOFIAPUBFUN
+nta_outgoing_t *nta_outgoing_tcreate_2(nta_leg_t *leg,
 				     nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     sip_method_t method,
@@ -396,6 +406,14 @@ nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
 
 SOFIAPUBFUN
 nta_outgoing_t *nta_outgoing_mcreate(nta_agent_t *agent,
+				     nta_response_f *callback,
+				     nta_outgoing_magic_t *magic,
+				     url_string_t const *route_url,
+				     msg_t *msg,
+				     tag_type_t tag, tag_value_t value, ...);
+
+SOFIAPUBFUN
+nta_outgoing_t *nta_outgoing_mcreate_2(nta_agent_t *agent,
 				     nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     msg_t *msg,

@@ -849,7 +849,7 @@ static int keepalive_options(outbound_t *ob)
 		      "OPTIONS", sip->sip_request->rq_url, sip->sip_payload);
   const nta_outgoing_callbacks_t callbacks = {response_to_keepalive_options, ob};
   ob->ob_keepalive.orq =
-    nta_outgoing_mcreate(ob->ob_nta,
+    nta_outgoing_mcreate_2(ob->ob_nta,
 			 callbacks,
 			 NULL,
 			 req,
@@ -1037,7 +1037,7 @@ static int keepalive_options_with_registration_probe(outbound_t *ob)
 		      "OPTIONS", request_uri, sip->sip_payload);
   const nta_outgoing_callbacks_t callbacks = {response_to_keepalive_options, ob};
   ob->ob_keepalive.orq =
-    nta_outgoing_mcreate(ob->ob_nta,
+    nta_outgoing_mcreate_2(ob->ob_nta,
 			 callbacks,
 			 NULL,
 			 req,

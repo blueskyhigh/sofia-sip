@@ -2091,7 +2091,7 @@ int nea_sub_notify(nea_server_t *nes, nea_sub_t *s,
 
     const nta_outgoing_callbacks_t callbacks = {callback, s};
     s->s_oreq =
-      nta_outgoing_tcreate(s->s_leg,
+      nta_outgoing_tcreate_2(s->s_leg,
 			   callbacks, NULL,
 			   SIP_METHOD_NOTIFY, NULL,
 			   SIPTAG_SUBSCRIPTION_STATE(ss),

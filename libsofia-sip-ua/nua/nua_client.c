@@ -948,7 +948,7 @@ int nua_base_client_request(nua_client_request_t *cr, msg_t *msg, sip_t *sip,
 
   assert(cr->cr_orq == NULL);
   const nta_outgoing_callbacks_t callbacks = {nua_client_orq_response, nua_client_request_ref(cr)};
-  cr->cr_orq = nta_outgoing_mcreate(nh->nh_nua->nua_nta,
+  cr->cr_orq = nta_outgoing_mcreate_2(nh->nh_nua->nua_nta,
 				    callbacks,
 				    NULL,
 				    msg,

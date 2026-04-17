@@ -3869,7 +3869,7 @@ int nta_msg_ackbye(nta_agent_t *agent, msg_t *msg)
     msg_header_insert(amsg, (msg_pub_t *)asip, (msg_header_t *)mf);
 
   const nta_outgoing_callbacks_t empty = {};
-  if (!(ack = nta_outgoing_mcreate(agent, empty, NULL, amsg,
+  if (!(ack = nta_outgoing_mcreate_2(agent, empty, NULL, amsg,
 				   NTATAG_ACK_BRANCH(sip->sip_via->v_branch),
 				   NTATAG_STATELESS(1),
 				   TAG_END())))
@@ -3893,7 +3893,7 @@ int nta_msg_ackbye(nta_agent_t *agent, msg_t *msg)
   else
     msg_header_insert(bmsg, (msg_pub_t *)bsip, (msg_header_t *)rq);
 
-  if (!(bye = nta_outgoing_mcreate(agent, empty, NULL, bmsg,
+  if (!(bye = nta_outgoing_mcreate_2(agent, empty, NULL, bmsg,
 				   NTATAG_STATELESS(1),
 				   TAG_END())))
     goto err;
@@ -7327,7 +7327,8 @@ nta_outgoing_t *nta_outgoing_default(nta_agent_t *agent,
  * function.
  *
  * @param leg         call leg object
- * @param callbacks   set of customizable callback functions
+ * @param callback    callback function (may be @c NULL)
+ * @param magic       application context pointer
  * @param route_url   optional URL used to route transaction requests
  * @param method      method type
  * @param name        method name
@@ -7354,6 +7355,63 @@ nta_outgoing_t *nta_outgoing_default(nta_agent_t *agent,
  * SIP tags after SIPTAG_END() are ignored, however.
  */
 nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
+				     nta_response_f *callback,
+				     nta_outgoing_magic_t *magic,
+				     url_string_t const *route_url,
+				     sip_method_t method,
+				     char const *name,
+				     url_string_t const *request_uri,
+				     tag_type_t tag, tag_value_t value, ...)
+{
+  nta_outgoing_t *orq = NULL;
+  ta_list ta;
+  ta_start(ta, tag, value);
+  nta_outgoing_callbacks_t callbacks = {callback, magic};
+  orq = nta_outgoing_tcreate_2(leg, callbacks, route_url, method, name, request_uri, tag, value, ta_tags(ta));
+  ta_end(ta);
+  
+  return orq;
+}
+
+/**Create an outgoing request and client transaction belonging to the leg.
+ *
+ * Create a request message and pass the request message to an outgoing
+ * client transaction object. The request is sent to the @a route_url (if
+ * non-NULL), default proxy (if defined by NTATAG_DEFAULT_PROXY()), or to
+ * the address specified by @a request_uri. If no @a request_uri is
+ * specified, it is taken from route-set target or from the @To header.
+ *
+ * When NTA receives response to the request, it invokes the @a callback
+ * function.
+ *
+ * @param leg         call leg object
+ * @param callbacks   set of customizable callback functions
+ * @param route_url   optional URL used to route transaction requests
+ * @param method      method type
+ * @param name        method name
+ * @param request_uri Request-URI
+ * @param tag, value, ... list of tagged arguments
+ *
+ * @return
+ * A pointer to a newly created outgoing transaction object if successful,
+ * and NULL otherwise.
+ *
+ * @note If NTATAG_STATELESS(1) tag is given and the @a callback is NULL,
+ * the transaction object is marked as destroyed from the beginning. In that
+ * case, the function may return @code (nta_outgoing_t *)-1 @endcode if the
+ * transaction is freed before returning from the function.
+ *
+ * @sa
+ * nta_outgoing_mcreate(), nta_outgoing_tcancel(), nta_outgoing_destroy().
+ *
+ * @TAGS
+ * NTATAG_STATELESS(), NTATAG_DELAY_SENDING(), NTATAG_BRANCH_KEY(),
+ * NTATAG_ACK_BRANCH(), NTATAG_DEFAULT_PROXY(), NTATAG_PASS_100(),
+ * NTATAG_USE_TIMESTAMP(), NTATAG_USER_VIA(), TPTAG_IDENT(), NTATAG_TPORT(). All
+ * SIP tags from <sofia-sip/sip_tag.h> can be used to manipulate the request message.
+ * SIP tags after SIPTAG_END() are ignored, however.
+ */
+nta_outgoing_t *nta_outgoing_tcreate_2(nta_leg_t *leg,
 				     nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     sip_method_t method,
@@ -7419,7 +7477,8 @@ nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
  * function.
  *
  * @param agent       NTA agent object
- * @param callbacks   set of customizable callback functions
+ * @param callback    callback function (may be @c NULL)
+ * @param magic       application context pointer
  * @param route_url   optional URL used to route transaction requests
  * @param msg         request message
  * @param tag, value, ... tagged parameter list
@@ -7447,6 +7506,64 @@ nta_outgoing_t *nta_outgoing_tcreate(nta_leg_t *leg,
  * SIP tags after SIPTAG_END() are ignored, however.
  */
 nta_outgoing_t *nta_outgoing_mcreate(nta_agent_t *agent,
+				     nta_response_f *callback,
+				     nta_outgoing_magic_t *magic,
+				     url_string_t const *route_url,
+				     msg_t *msg,
+				     tag_type_t tag, tag_value_t value, ...)
+{
+
+  nta_outgoing_t *orq = NULL;
+  ta_list ta;
+  ta_start(ta, tag, value);
+  nta_outgoing_callbacks_t callbacks = {callback, magic};
+  orq = nta_outgoing_mcreate_2(agent, callbacks, route_url, msg, tag, value, ta_tags(ta));
+  ta_end(ta);
+
+  return orq;
+}
+
+/**Create an outgoing client transaction.
+ *
+ * Create an outgoing transaction object. The request message is passed to
+ * the transaction object, which sends the request to the network. The
+ * request is sent to the @a route_url (if non-NULL), default proxy (if
+ * defined by NTATAG_DEFAULT_PROXY()), or to the address specified by @a
+ * request_uri. If no @a request_uri is specified, it is taken from
+ * route-set target or from the @To header.
+ *
+ * When NTA receives response to the request, it invokes the @a callback
+ * function.
+ *
+ * @param agent       NTA agent object
+ * @param callbacks   set of customizable callback functions
+ * @param route_url   optional URL used to route transaction requests
+ * @param msg         request message
+ * @param tag, value, ... tagged parameter list
+ *
+ * @return
+ * Returns a pointer to newly created outgoing transaction object if
+ * successful, and NULL otherwise.
+ *
+ * @note The caller is responsible for destroying the request message @a msg
+ * upon failure.
+ *
+ * @note If NTATAG_STATELESS(1) tag is given and the @a callback is NULL,
+ * the transaction object is marked as destroyed from the beginning. In that
+ * case, the function may return @code (nta_outgoing_t *)-1 @endcode if the
+ * transaction is freed before returning from the function.
+ *
+ * @sa
+ * nta_outgoing_tcreate(), nta_outgoing_tcancel(), nta_outgoing_destroy().
+ *
+ * @TAGS
+ * NTATAG_STATELESS(), NTATAG_DELAY_SENDING(), NTATAG_BRANCH_KEY(),
+ * NTATAG_ACK_BRANCH(), NTATAG_DEFAULT_PROXY(), NTATAG_PASS_100(),
+ * NTATAG_USE_TIMESTAMP(), NTATAG_USER_VIA(), TPTAG_IDENT(), NTATAG_TPORT(). All
+ * SIP tags from <sofia-sip/sip_tag.h> can be used to manipulate the request message.
+ * SIP tags after SIPTAG_END() are ignored, however.
+ */
+nta_outgoing_t *nta_outgoing_mcreate_2(nta_agent_t *agent,
                                      nta_outgoing_callbacks_t callbacks,
 				     url_string_t const *route_url,
 				     msg_t *msg,

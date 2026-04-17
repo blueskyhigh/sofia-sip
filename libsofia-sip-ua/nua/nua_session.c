@@ -1398,7 +1398,7 @@ int nua_invite_client_ack(nua_client_request_t *cr, tagi_t const *tags)
     proxy = NH_PGET(nh, proxy);
 
     const nta_outgoing_callbacks_t empty = {};
-    if ((ack = nta_outgoing_mcreate(nh->nh_nua->nua_nta, empty, NULL,
+    if ((ack = nta_outgoing_mcreate_2(nh->nh_nua->nua_nta, empty, NULL,
 				    msg,
 				    NTATAG_ACK_BRANCH(invite_branch),
 				    TAG_IF(proxy_is_set,
