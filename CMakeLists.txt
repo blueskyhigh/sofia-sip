@@ -31,6 +31,9 @@ project(sofia-sip VERSION 1.13.33 LANGUAGES C)
 option(BUILD_TESTING "Build tests" OFF)
 option(BUILD_TESTING_TOOLS "Build executable useful for testing" OFF)
 
+include(CMakeDependentOption)
+cmake_dependent_option(ENABLE_COVERAGE "Enable gcc test coverage reports (add instrumentation)" OFF BUILD_TESTING OFF)
+
 include(cmake/macros.cmake)
 
 find_package(OpenSSL REQUIRED)
