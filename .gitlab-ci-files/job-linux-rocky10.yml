@@ -1,0 +1,36 @@
+variables:
+  ROCKY10_CMAKE_OPTIONS: "-DBUILD_TESTING=ON -DENABLE_COVERAGE=ON"
+
+.rocky10-image-variables:
+  image:
+    name: gitlab.linphone.org:4567/bc/public/external/sofia-sip/bc-dev-rocky10:$ROCKY_10_IMAGE_VERSION
+  variables:
+    CMAKE_OPTIONS: ${ROCKY10_CMAKE_OPTIONS}
+
+#################################################
+# Ninja
+#################################################
+
+job-rocky10-ninja-gcc:
+  extends:
+    - .job-ninja-gcc
+    - .rocky10-image-variables
+    - .tester-artifacts
+
+#################################################
+# UNIT TESTS
+#################################################
+
+job-rocky10-unit-test:
+  extends:
+    - .unit-test
+    - .rocky10-image-variables
+  needs:
+    - job-rocky10-ninja-gcc
+
+job-rocky10-coverage:
+  extends:
+    - .coverage
+    - .rocky10-image-variables
+  needs:
+    - job-rocky10-unit-test
